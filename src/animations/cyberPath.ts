@@ -1,0 +1,78 @@
+import * as THREE from 'three'
+
+export const SECTION_ORDER = [
+  'hero',
+  'about',
+  'skills',
+  'projects',
+  'experience',
+  'achievements',
+  'contact',
+] as const
+
+export type ContentSectionId = (typeof SECTION_ORDER)[number]
+export type SectionId = 'loading' | ContentSectionId
+
+const ANCHOR_POINTS: Record<ContentSectionId, THREE.Vector3Tuple> = {
+  hero: [1.6, 0.4, 0],
+  about: [-1.4, 0.1, -6],
+  skills: [1.3, 0.6, -13],
+  projects: [-1.2, -0.1, -20],
+  experience: [1.5, -0.6, -28],
+  achievements: [-1.1, 0.3, -35],
+  contact: [0, 2.1, -42],
+}
+
+export const SECTION_SCALE: Record<ContentSectionId, number> = {
+  hero: 1.0,
+  about: 0.65,
+  skills: 0.6,
+  projects: 0.6,
+  experience: 0.65,
+  achievements: 0.7,
+  contact: 0.8,
+}
+
+const curvePoints = SECTION_ORDER.map((id) => new THREE.Vector3(...ANCHOR_POINTS[id]))
+
+export const cyberSpline = new THREE.CatmullRomCurve3(curvePoints, false, 'catmullrom', 0.4)
+cyberSpline.arcLengthDivisions = 400
+
+const SECTION_T = SECTION_ORDER.reduce<Record<ContentSectionId, number>>(
+  (acc, id, i) => {
+    acc[id] = i / (SECTION_ORDER.length - 1)
+    return acc
+  },
+  {} as Record<ContentSectionId, number>,
+)
+
+export function sectionToGlobalT(section: ContentSectionId, sectionProgress: number): number {
+  const idx = SECTION_ORDER.indexOf(section)
+  const span = 1 / (SECTION_ORDER.length - 1)
+  const t = idx * span + sectionProgress * span
+  return THREE.MathUtils.clamp(t, 0, 1)
+}
+
+export function sectionAnchorT(section: ContentSectionId): number {
+  return SECTION_T[section]
+}
+
+const _pos = new THREE.Vector3()
+const _tangent = new THREE.Vector3()
+
+export interface CyberTransformSample {
+  position: THREE.Vector3
+  tangent: THREE.Vector3
+}
+
+/** Samples the path at global t in [0,1], reusing internal vectors — caller must clone if persisting. */
+export function sampleCyberPath(t: number): CyberTransformSample {
+  const clamped = THREE.MathUtils.clamp(t, 0, 1)
+  cyberSpline.getPointAt(clamped, _pos)
+  cyberSpline.getTangentAt(clamped, _tangent)
+  return { position: _pos, tangent: _tangent }
+}
+
+export function scaleForSection(section: ContentSectionId, blend = 1): number {
+  return THREE.MathUtils.lerp(SECTION_SCALE.hero, SECTION_SCALE[section], blend)
+}

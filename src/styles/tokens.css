@@ -1,0 +1,20 @@
+:root {
+  --void: #050611;
+  --void-2: #0a0d24;
+  --nebula-deep: #24104a;
+  --nebula-mid: #352080;
+  --teal-deep: #145d70;
+  --accent-blue: #7c5cff;
+  --accent-cyan: #3fd8ff;
+  --accent-green: #49d17d;
+  --text: #edebff;
+
+  --text-heading: rgb(237 235 255 / 100%);
+  --text-body: rgb(237 235 255 / 72%);
+  --text-meta: rgb(237 235 255 / 48%);
+
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  --ease-cyber: cubic-bezier(0.22, 1, 0.36, 1);
+}
