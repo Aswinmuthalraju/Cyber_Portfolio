@@ -62,7 +62,10 @@ void main() {
   float n2 = fbm(p * 1.8 - drift * 1.4 + 4.2);
   float density = fbm(p * 0.6 + n1 * 0.6 + n2 * 0.4);
 
-  float mask = smoothstep(1.05, 0.05, radial);
+  // Fully transparent by radial=0.85 — well inside the quad's geometric bounds (radial=1 at the
+  // edge midpoints, ~1.41 at corners). The old 1.05 lower bound left a thin non-zero-alpha
+  // margin right at the plane boundary, visible as a straight seam under additive blending.
+  float mask = smoothstep(0.85, 0.1, radial);
   mask *= smoothstep(-0.65, 0.35, density);
 
   float mixA = smoothstep(-0.6, 0.6, n1);

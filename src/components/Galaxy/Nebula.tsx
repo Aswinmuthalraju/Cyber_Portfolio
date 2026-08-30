@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
+import { Billboard } from '@react-three/drei'
 import './materials'
 
 export interface NebulaProps {
@@ -53,30 +54,30 @@ function NebulaPlanes({
 
   return (
     <>
+      {/* Billboarded: flat planes with fixed rotations showed their rectangular silhouette as a
+          hard straight edge whenever the scrolling camera viewed them near edge-on. Facing the
+          camera every frame removes that case; each plane keeps its z-rot as in-plane roll for
+          variety. */}
       {configs.map((cfg, i) => (
-        <mesh
-          key={`${qualityTier}-${i}`}
-          position={[cfg.x * 45, cfg.y * 45, cfg.z * 35]}
-          rotation={[0, 0, cfg.rot]}
-          scale={cfg.scale * 60}
-          frustumCulled={false}
-        >
-          <planeGeometry args={[1, 1, 1, 1]} />
-          <nebulaMaterialImpl
-            ref={(el) => {
-              materialRefs.current[i] = el
-            }}
-            transparent
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-            defines={{ FBM_OCTAVES: fbmOctaves }}
-            uColorA={colorA}
-            uColorB={colorB}
-            uColorC={colorC}
-            uOpacity={opacity}
-            uSeed={i * 3.7}
-          />
-        </mesh>
+        <Billboard key={`${qualityTier}-${i}`} position={[cfg.x * 45, cfg.y * 45, cfg.z * 35]}>
+          <mesh rotation={[0, 0, cfg.rot]} scale={cfg.scale * 60} frustumCulled={false}>
+            <planeGeometry args={[1, 1, 1, 1]} />
+            <nebulaMaterialImpl
+              ref={(el) => {
+                materialRefs.current[i] = el
+              }}
+              transparent
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+              defines={{ FBM_OCTAVES: fbmOctaves }}
+              uColorA={colorA}
+              uColorB={colorB}
+              uColorC={colorC}
+              uOpacity={opacity}
+              uSeed={i * 3.7}
+            />
+          </mesh>
+        </Billboard>
       ))}
     </>
   )
@@ -106,26 +107,31 @@ function NebulaStatic({ colorA, colorB, opacity }: Required<Pick<NebulaProps, 'c
 
   return (
     <>
-      <mesh position={[10, 8, -20]} rotation={[0, 0, 0.2]} scale={75} frustumCulled={false}>
-        <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial
-          map={texture}
-          transparent
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          opacity={opacity}
-        />
-      </mesh>
-      <mesh position={[-18, -10, 15]} rotation={[0, 0, -0.4]} scale={58} frustumCulled={false}>
-        <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial
-          map={texture}
-          transparent
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          opacity={opacity * 0.8}
-        />
-      </mesh>
+      {/* Billboarded for the same edge-on silhouette reason as NebulaPlanes. */}
+      <Billboard position={[10, 8, -20]}>
+        <mesh rotation={[0, 0, 0.2]} scale={75} frustumCulled={false}>
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial
+            map={texture}
+            transparent
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            opacity={opacity}
+          />
+        </mesh>
+      </Billboard>
+      <Billboard position={[-18, -10, 15]}>
+        <mesh rotation={[0, 0, -0.4]} scale={58} frustumCulled={false}>
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial
+            map={texture}
+            transparent
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            opacity={opacity * 0.8}
+          />
+        </mesh>
+      </Billboard>
     </>
   )
 }
