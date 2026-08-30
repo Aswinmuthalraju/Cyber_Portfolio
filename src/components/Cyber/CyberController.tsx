@@ -399,7 +399,13 @@ export default function CyberController() {
         }
         // dragActiveRef case: rotation is already applied directly by the pointermove listener.
       } else {
-        const isDirectional = desired === 'TRAVEL' || desired === 'FLIP' || desired === 'SLIDE'
+        // SLIDE is deliberately excluded even though it's a directional-looking clip: once
+        // scroll-scrubbed (see scrollBoundIdle above) it's Experience's whole resting pose, not a
+        // brief pass-through like TRAVEL/FLIP — facing the path tangent pointed Cyber's back at
+        // the camera for the entire section (the spline runs mostly along -Z, near-parallel to
+        // the camera's view axis). Facing the camera like every other section's idle reads far
+        // better and isn't in tension with a scroll-scrubbed "sliding down a rail" pose.
+        const isDirectional = desired === 'TRAVEL' || desired === 'FLIP'
         if (isDirectional && tangent.lengthSq() > 0.0001) {
           _forwardPoint.copy(group.position).add(tangent)
           _lookMatrix.lookAt(group.position, _forwardPoint, UP)
