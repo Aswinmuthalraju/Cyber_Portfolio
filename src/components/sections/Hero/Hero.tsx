@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react'
 import { profile } from '@/data/profile'
+import { projects } from '@/data/projects'
 import { useAppStore } from '@/store/useAppStore'
 import ScrollIndicator from '@/components/ui/ScrollIndicator'
 import Button from '@/components/ui/Button'
 import SectionBadge from '@/components/ui/SectionBadge'
 import OpenToWork from '@/components/ui/OpenToWork'
+import Typewriter from '@/components/ui/Typewriter'
+
+/** Bottom stat strip — every value traces to the data layer (projects count, OSSOME HACKS
+ * result, education), no invented numbers. */
+const STATS = [
+  { value: String(projects.length).padStart(2, '0'), caption: 'Projects' },
+  { value: '1st', caption: 'OSSOME HACKS 3.0' },
+  { value: 'B.Tech CSE', caption: 'SRM IST, Chennai' },
+]
 
 export default function Hero() {
   const currentSection = useAppStore((s) => s.currentSection)
@@ -18,45 +28,72 @@ export default function Hero() {
     <section
       id="hero"
       data-section="hero"
-      className="relative flex min-h-screen w-full items-center px-6 pointer-events-none md:px-16"
+      className="relative flex min-h-screen w-full items-center px-6 pointer-events-none md:px-10"
     >
-      {/* Column is capped narrower than Cyber's on-screen position (he sits centered-right,
-          tracked by the camera regardless of world anchor) so his silhouette never collides
-          with the headline — verified by screenshot, not assumed. pointer-events-auto here (and
-          -none on the section) lets clicks/drags on the empty canvas area around Cyber reach him
-          instead of being captured by this section's full-viewport bounding box. */}
-      <div className="pointer-events-auto max-w-md lg:max-w-lg">
-        <div className="mb-6 flex flex-wrap items-center gap-3 opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_0.1s_forwards]">
-          <SectionBadge index="01" label="Hello, explorer." />
-          <OpenToWork className="md:hidden" />
-        </div>
+      {/* 12-col split: text lives in the left ~7 columns; the right columns stay empty as
+          Cyber's stage (SECTION_FRAMING.hero = 'right'). pointer-events-auto only on the text
+          cell so clicks/drags on the empty area still reach Cyber on the canvas beneath. */}
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 lg:grid-cols-12">
+        <div className="pointer-events-auto lg:col-span-7">
+          <div className="flex flex-wrap items-center gap-3 opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_0.1s_forwards]">
+            <OpenToWork />
+            <SectionBadge index="01" label="Hello, explorer." />
+          </div>
 
-        <h1
-          className="text-balance font-display font-bold uppercase leading-[0.94] tracking-[-0.02em] break-words opacity-0 animate-[reveal_0.9s_var(--ease-cyber)_0.3s_forwards]"
-          style={{ fontSize: 'clamp(2.5rem, 5.4vw, 4.5rem)', color: 'var(--text-heading)' }}
-        >
-          {profile.name}
-        </h1>
+          <h1
+            className="mt-6 text-balance font-display font-bold uppercase leading-[0.94] tracking-[-0.02em] break-words opacity-0 animate-[reveal_0.9s_var(--ease-cyber)_0.3s_forwards]"
+            style={{ fontSize: 'clamp(2.5rem, 5.4vw, 4.5rem)' }}
+          >
+            <span
+              style={{
+                background: 'linear-gradient(100deg, var(--text-heading) 20%, var(--accent-cyan) 75%, var(--accent-blue) 100%)',
+                WebkitBackgroundClip: 'text',
+                backgroundClip: 'text',
+                color: 'transparent',
+              }}
+            >
+              {profile.name}
+            </span>
+          </h1>
 
-        <p
-          className="mt-5 font-display text-lg tracking-tight opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_0.55s_forwards] md:text-xl"
-          style={{ color: 'var(--accent-cyan)' }}
-        >
-          {profile.roleLine}
-        </p>
+          <Typewriter
+            lines={[profile.roleLine, profile.secondaryIdentity]}
+            className="mt-5 min-h-[1.75rem] font-display text-lg tracking-tight opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_0.55s_forwards] md:text-xl"
+            style={{ color: 'var(--accent-cyan)' }}
+          />
 
-        <p
-          className="mt-6 text-base leading-relaxed opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_0.75s_forwards]"
-          style={{ color: 'var(--text-body)' }}
-        >
-          I build interfaces that feel as considered as the systems behind them.
-        </p>
+          <p
+            className="mt-6 max-w-md text-base leading-relaxed opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_0.75s_forwards]"
+            style={{ color: 'var(--text-body)' }}
+          >
+            I build interfaces that feel as considered as the systems behind them.
+          </p>
 
-        <div className="mt-10 flex flex-wrap items-center gap-4 opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_0.95s_forwards]">
-          <Button href="#about">Explore My Universe</Button>
-          <Button href={profile.github} variant="secondary" target="_blank" rel="noopener noreferrer">
-            GitHub
-          </Button>
+          <div className="mt-10 flex flex-wrap items-center gap-4 opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_0.95s_forwards]">
+            <Button href="#about">Explore My Universe</Button>
+            <Button href={profile.github} variant="secondary" target="_blank" rel="noopener noreferrer">
+              GitHub
+            </Button>
+            <Button href="#contact" variant="ghost">
+              Contact →
+            </Button>
+          </div>
+
+          <dl className="mt-14 flex max-w-md items-stretch gap-6 opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_1.15s_forwards] sm:gap-10">
+            {STATS.map((stat, i) => (
+              <div key={stat.caption} className={`flex items-center gap-6 sm:gap-10 ${i > 0 ? '' : ''}`}>
+                {i > 0 && <span className="h-10 w-px self-center bg-white/10" aria-hidden="true" />}
+                <div>
+                  <dd className="font-display text-xl font-bold" style={{ color: 'var(--text-heading)' }}>
+                    {stat.value}
+                  </dd>
+                  <dt className="mt-1 text-[11px] tracking-[0.15em] uppercase" style={{ color: 'var(--text-meta)' }}>
+                    {stat.caption}
+                  </dt>
+                </div>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
 

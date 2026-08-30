@@ -1,8 +1,14 @@
+export type ProjectCategory = 'AI / ML' | 'Web';
+
 export interface Project {
   id: string;
   index: string;
   slug: string;
   title: string;
+  /** Coarse grouping for the filter tabs — derived from each project's own stack/solution. */
+  category: ProjectCategory;
+  /** Marks the flagship card (ENFORX — the hackathon-winning project). */
+  featured?: boolean;
   oneLiner: string;
   role: string;
   stack: string[];
@@ -22,6 +28,8 @@ export const projects: Project[] = [
     index: '01',
     slug: 'enforx',
     title: 'ENFORX',
+    category: 'AI / ML',
+    featured: true,
     oneLiner:
       'A multi-agent AI trading safety system built on Causal Integrity Enforcement.',
     role: 'Lead architect / creator',
@@ -42,6 +50,7 @@ export const projects: Project[] = [
     index: '02',
     slug: 'scriptarc',
     title: 'ScriptArc',
+    category: 'Web',
     oneLiner: 'A gamified coding education platform with in-browser execution.',
     role: 'Full-stack developer',
     stack: ['React 19', 'FastAPI', 'Supabase', 'Judge0 CE', 'Bunny Stream', 'PostgreSQL'],
@@ -60,6 +69,7 @@ export const projects: Project[] = [
     index: '03',
     slug: 'os-vlab',
     title: 'OS-VLab',
+    category: 'Web',
     oneLiner: 'An interactive Operating Systems virtual laboratory.',
     role: 'Sole developer — architecture, algorithms, UI',
     stack: ['React 19', 'TypeScript', 'Vite', 'Tailwind CSS', 'Framer Motion'],
@@ -77,6 +87,7 @@ export const projects: Project[] = [
     index: '04',
     slug: 'forgekit',
     title: 'ForgeKit',
+    category: 'AI / ML',
     oneLiner: 'A free local AI fine-tuning platform for students.',
     role: 'Sole developer',
     stack: ['Python', 'QLoRA', 'PyTorch', 'Autoresearch'],
@@ -94,6 +105,7 @@ export const projects: Project[] = [
     index: '05',
     slug: 'chainflowx',
     title: 'CHAINflowX',
+    category: 'AI / ML',
     oneLiner: 'A supply-chain contagion engine with fully local AI.',
     role: 'Sole developer',
     stack: ['React 18', 'JavaScript', 'globe.gl', 'Gemma 4 E4B', 'Qwen3:8B'],

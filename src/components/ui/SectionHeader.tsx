@@ -13,6 +13,8 @@ interface SectionHeaderProps {
   align?: 'left' | 'center'
   /** Contact's closing title runs a size up. */
   titleScale?: 'default' | 'large'
+  /** Per-section accent for the badge dot/number (CSS color value, usually a var()). */
+  accent?: string
 }
 
 /**
@@ -27,10 +29,16 @@ export default function SectionHeader({
   secondary,
   align = 'left',
   titleScale = 'default',
+  accent = 'var(--accent-cyan)',
 }: SectionHeaderProps) {
   return (
     <header className={align === 'center' ? 'flex flex-col items-center text-center' : ''}>
-      <SectionBadge index={index} label={label} className={align === 'center' ? 'self-center' : 'self-start'} />
+      <SectionBadge
+        index={index}
+        label={label}
+        accent={accent}
+        className={align === 'center' ? 'self-center' : 'self-start'}
+      />
 
       <h2
         className="mt-6 text-balance font-display font-bold uppercase leading-[0.95] tracking-[-0.02em]"
