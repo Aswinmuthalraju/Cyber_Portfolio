@@ -2,9 +2,19 @@ import { useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useAppStore } from '@/store/useAppStore'
-import { sampleCyberPath, sectionToGlobalT, type ContentSectionId } from '@/animations/cyberPath'
+import {
+  sampleCyberPath,
+  sectionToGlobalT,
+  SECTION_FRAMING,
+  type ContentSectionId,
+} from '@/animations/cyberPath'
 
 const CAM_DAMP = 3.2
+/** How far (world units at Cyber's depth) the look-target pans sideways to push Cyber toward
+ * the viewport edge opposite each section's text column. ~1.75 lands him around the 25%/75%
+ * horizontal mark at typical desktop aspect ratios. */
+const SIDE_LOOK_BIAS = 1.75
+const BIAS_DAMP = 2.5
 const PARALLAX_MAX_YAW = 0.035
 const PARALLAX_MAX_PITCH = 0.02
 const CAMERA_OFFSET_DESKTOP = new THREE.Vector3(-0.6, 1.15, 5.4)
@@ -25,6 +35,7 @@ const _lookTarget = new THREE.Vector3()
 export default function CameraRig() {
   const { camera, size } = useThree()
   const dampedPointer = useRef({ x: 0, y: 0 })
+  const lookBias = useRef({ x: 0, y: 0 })
   const isMobile = size.width < MOBILE_BREAKPOINT
   const cameraOffset = isMobile ? CAMERA_OFFSET_MOBILE : CAMERA_OFFSET_DESKTOP
   const lookYBias = isMobile ? LOOK_Y_BIAS_MOBILE : LOOK_Y_BIAS_DESKTOP
@@ -46,7 +57,23 @@ export default function CameraRig() {
     camera.position.y = THREE.MathUtils.damp(camera.position.y, _camTarget.y, CAM_DAMP, delta)
     camera.position.z = THREE.MathUtils.damp(camera.position.z, _camTarget.z, CAM_DAMP, delta)
 
-    _lookTarget.copy(anchorPos).setY(anchorPos.y + lookYBias)
+    // Per-section side framing: panning the look-target toward the text column's side pushes
+    // Cyber's on-screen silhouette toward the opposite side, clear of the text (SECTION_FRAMING
+    // is the single source of truth pairing each section's text side with Cyber's side). Mobile
+    // keeps him centered — its framing puts him above the text instead of beside it.
+    let biasTargetX = 0
+    let biasTargetY = 0
+    if (!isMobile && state.currentSection !== 'loading') {
+      const framing = SECTION_FRAMING[state.currentSection as ContentSectionId]
+      biasTargetX = framing.side === 'right' ? -SIDE_LOOK_BIAS : framing.side === 'left' ? SIDE_LOOK_BIAS : 0
+      biasTargetY = framing.lookYAdjust ?? 0
+    }
+    lookBias.current.x = THREE.MathUtils.damp(lookBias.current.x, biasTargetX, BIAS_DAMP, delta)
+    lookBias.current.y = THREE.MathUtils.damp(lookBias.current.y, biasTargetY, BIAS_DAMP, delta)
+
+    _lookTarget.copy(anchorPos)
+    _lookTarget.x += lookBias.current.x
+    _lookTarget.y += lookYBias + lookBias.current.y
     camera.lookAt(_lookTarget)
 
     if (!state.isReducedMotion) {

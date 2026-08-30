@@ -17,10 +17,34 @@ const ANCHOR_POINTS: Record<ContentSectionId, THREE.Vector3Tuple> = {
   hero: [1.6, 0.4, 0],
   about: [-1.4, 0.1, -6],
   skills: [1.3, 0.6, -13],
-  projects: [-1.2, -0.1, -20],
-  experience: [1.5, -0.6, -28],
-  achievements: [-1.1, 0.3, -35],
+  projects: [1.2, -0.1, -20],
+  experience: [-1.5, -0.6, -28],
+  achievements: [1.1, 0.3, -35],
   contact: [0, 2.1, -42],
+}
+
+/**
+ * Which side of the VIEWPORT Cyber occupies per section — the camera follows him with a fixed
+ * offset, so his world-space X barely affects where he renders on screen; the actual side is
+ * produced by CameraRig panning its look-target laterally by SIDE_LOOK_BIAS. Each section's DOM
+ * layout must put its text column on the OPPOSITE side (see the lg:grid-cols-12 splits in
+ * src/components/sections/*) — keep the two in sync through this one config.
+ * `lookYAdjust` shifts him vertically instead (negative = he renders higher on screen); contact
+ * uses it to hold him above its centered text.
+ */
+export interface SectionFraming {
+  side: 'left' | 'right' | 'center'
+  lookYAdjust?: number
+}
+
+export const SECTION_FRAMING: Record<ContentSectionId, SectionFraming> = {
+  hero: { side: 'right' },
+  about: { side: 'left' },
+  skills: { side: 'right' },
+  projects: { side: 'right' },
+  experience: { side: 'left' },
+  achievements: { side: 'right' },
+  contact: { side: 'center', lookYAdjust: -1.25 },
 }
 
 export const SECTION_SCALE: Record<ContentSectionId, number> = {
