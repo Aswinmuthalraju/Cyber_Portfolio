@@ -120,7 +120,10 @@ export function useScrollProgress() {
       }
     }
 
-    const lenis = new Lenis({ lerp: 0.075, duration: 1.2, smoothWheel: true })
+    // duration is ignored whenever lerp is set — drop it. lerp 0.075 was heavy smoothing that
+    // kept emitting scroll events for ~1s after the wheel stopped, reading as laggy rather than
+    // smooth; 0.1 (Lenis's own default) is a tighter, snappier response.
+    const lenis = new Lenis({ lerp: 0.1, smoothWheel: true })
     lenisInstance = lenis
 
     let raf = 0
