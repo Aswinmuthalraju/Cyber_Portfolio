@@ -1,5 +1,8 @@
 import { profile } from '@/data/profile'
 import { socialLinks } from '@/data/links'
+import SectionHeader from '@/components/ui/SectionHeader'
+import OpenToWork from '@/components/ui/OpenToWork'
+import Button from '@/components/ui/Button'
 
 const github = socialLinks.find((s) => s.label === 'GitHub')
 const linkedin = socialLinks.find((s) => s.label === 'LinkedIn')
@@ -13,43 +16,32 @@ export default function Contact() {
       className="relative flex min-h-screen w-full flex-col items-center justify-end px-6 pt-24 pb-24 pointer-events-none text-center md:justify-center md:pb-24 md:px-16"
     >
       <div className="pointer-events-auto flex flex-col items-center">
-        <p
-          className="mb-4 font-display text-xs tracking-[0.35em] uppercase"
-          style={{ color: 'var(--text-meta)' }}
-        >
-          07 — CONTACT
-        </p>
+        <SectionHeader
+          index="07"
+          label="Contact"
+          align="center"
+          titleScale="large"
+          title={
+            <>
+              Thanks for exploring.
+              <br />
+              <span style={{ color: 'var(--accent-cyan)' }}>Let&apos;s build something.</span>
+            </>
+          }
+        />
 
-        <h2
-          className="font-display font-bold uppercase leading-[0.95] tracking-[-0.02em]"
-          style={{ fontSize: 'clamp(2.25rem, 6vw, 5rem)', color: 'var(--text-heading)' }}
-        >
-          Thanks for exploring.
-          <br />
-          <span style={{ color: 'var(--accent-cyan)' }}>Let&apos;s build something.</span>
-        </h2>
+        <OpenToWork className="mt-8" />
 
-        <address className="mt-12 flex flex-col items-center gap-4 not-italic">
-          <a
-            href={`mailto:${profile.email}`}
-            className="text-base transition-colors hover:text-accent-cyan"
-            style={{ color: 'var(--text-body)' }}
-          >
-            {profile.email}
-          </a>
-
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+          <Button href={`mailto:${profile.email}`}>{profile.email}</Button>
           {github && (
-            <a
-              href={github.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-base transition-colors hover:text-accent-cyan"
-              style={{ color: 'var(--text-body)' }}
-            >
+            <Button href={github.href} variant="secondary" target="_blank" rel="noopener noreferrer">
               GitHub
-            </a>
+            </Button>
           )}
+        </div>
 
+        <address className="mt-8 flex flex-col items-center gap-2 not-italic">
           {linkedin && (
             <span
               title={isPlaceholder(linkedin.href) ? 'Link coming soon' : undefined}
