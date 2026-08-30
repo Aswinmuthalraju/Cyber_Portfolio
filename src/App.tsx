@@ -41,7 +41,10 @@ export default function App() {
       <Cursor />
       <Nav />
       <Loader />
-      <main className="relative z-0">
+      {/* pointer-events-none here lets clicks/drags on the empty space around Cyber reach the
+          canvas beneath; each section re-enables pointer-events-auto on its own content column
+          so links/buttons/cards still work normally. */}
+      <main className="relative z-0 pointer-events-none">
         <Hero />
         <About />
         <Skills />

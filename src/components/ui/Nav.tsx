@@ -20,13 +20,15 @@ export default function Nav() {
 
   const scrolled = scrollProgress > 0.01
 
+  const activeIndex = SECTION_ORDER.indexOf(currentSection as ContentSectionId)
+
   return (
     <nav
       className={`fixed top-0 left-0 z-50 w-full pointer-events-auto transition-all duration-300 ${
-        scrolled ? 'bg-void/40 backdrop-blur-md' : 'bg-transparent'
+        scrolled ? 'bg-void/50 backdrop-blur-md' : 'bg-transparent'
       }`}
     >
-      <div className="flex items-center justify-between px-6 py-4">
+      <div className="flex items-center justify-between gap-6 px-6 py-4 md:px-16">
         <span
           className="font-display text-sm tracking-[0.25em]"
           style={{ color: 'var(--text-heading)' }}
@@ -34,30 +36,52 @@ export default function Nav() {
           ASWIN
         </span>
 
-        <ul className="flex items-center gap-1.5">
-          {SECTION_ORDER.map((id, i) => {
-            const isActive = id === currentSection
-            const index = String(i + 1).padStart(2, '0')
-            return (
-              <li key={id}>
-                <button
-                  type="button"
-                  onClick={() => scrollToSection(id)}
-                  aria-current={isActive ? 'true' : undefined}
-                  aria-label={`Go to ${LABELS[id]} section`}
-                  className={`font-display text-[11px] tracking-[0.15em] uppercase rounded-full transition-all duration-300 ease-[var(--ease-cyber)] ${
-                    isActive
-                      ? 'px-3 py-1.5 bg-accent-cyan/10 text-accent-cyan'
-                      : 'px-2 py-1.5 hover:text-accent-cyan/80'
-                  }`}
-                  style={!isActive ? { color: 'var(--text-meta)' } : undefined}
-                >
-                  {isActive ? `${index} — ${LABELS[id]}` : index}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <div className="flex items-center gap-4">
+          {/* Persistent HUD-style readout of the active section, separate from the index ticks
+              below — avoids the index pill itself growing/shrinking as its label appends and
+              disappears, which read as an unfinished dev affordance rather than intentional UI. */}
+          <span
+            key={currentSection}
+            className="hidden font-display text-[11px] tracking-[0.3em] uppercase animate-[navReveal_0.35s_var(--ease-cyber)_forwards] sm:inline"
+            style={{ color: 'var(--accent-cyan)', textShadow: '0 0 12px rgb(63 216 255 / 45%)' }}
+          >
+            {String(activeIndex + 1).padStart(2, '0')} — {LABELS[currentSection as ContentSectionId]}
+          </span>
+
+          <ul className="flex items-center gap-1">
+            {SECTION_ORDER.map((id, i) => {
+              const isActive = id === currentSection
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection(id)}
+                    aria-current={isActive ? 'true' : undefined}
+                    aria-label={`Go to ${LABELS[id]} section`}
+                    className="group relative flex h-8 w-8 items-center justify-center"
+                  >
+                    <span
+                      className="font-display text-[10px] tracking-[0.1em] transition-colors duration-300"
+                      style={{ color: isActive ? 'var(--accent-cyan)' : 'var(--text-meta)' }}
+                    >
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span
+                      className="absolute bottom-1 h-[3px] w-[3px] rounded-full transition-all duration-300 ease-[var(--ease-cyber)] group-hover:opacity-100"
+                      style={{
+                        background: 'var(--accent-cyan)',
+                        opacity: isActive ? 1 : 0,
+                        boxShadow: isActive ? '0 0 6px 1px var(--accent-cyan)' : 'none',
+                        transform: isActive ? 'scale(1.4)' : 'scale(1)',
+                      }}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       </div>
 
       <div className="relative h-px w-full bg-white/5">
@@ -70,6 +94,13 @@ export default function Nav() {
           }}
         />
       </div>
+
+      <style>{`
+        @keyframes navReveal {
+          from { opacity: 0; transform: translateY(-2px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
     </nav>
   )
 }

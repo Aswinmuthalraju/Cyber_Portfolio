@@ -14,9 +14,16 @@ export function scrollToSection(id: SectionId) {
   else el.scrollIntoView({ behavior: 'smooth' })
 }
 
+/** Cumulative pixels of movement (from the last direction anchor) required before scrollDirection
+ * is allowed to flip. Without hysteresis, sub-pixel jitter as Lenis settles could flip direction
+ * every frame — and a direction flip re-seeds CyberController's arrival sequence, restarting the
+ * section's clip choreography mid-play. */
+const DIRECTION_FLIP_MIN_DELTA_PX = 4
+
 export function useScrollProgress() {
   const isReducedMotion = useAppStore((s) => s.isReducedMotion)
-  const lastScrollRef = useRef(0)
+  const directionAnchorRef = useRef(0)
+  const directionRef = useRef<ScrollDirection>('down')
 
   useEffect(() => {
     const setScroll = useAppStore.getState().setScroll
@@ -25,8 +32,14 @@ export function useScrollProgress() {
       const doc = document.documentElement
       const maxScroll = doc.scrollHeight - window.innerHeight
       const globalProgress = maxScroll > 0 ? clamp(scroll / maxScroll, 0, 1) : 0
-      const direction: ScrollDirection = scroll >= lastScrollRef.current ? 'down' : 'up'
-      lastScrollRef.current = scroll
+      // Anchor-based hysteresis: direction only flips once scroll has moved at least the
+      // threshold away from where it last changed course, then the anchor follows along.
+      const anchorDelta = scroll - directionAnchorRef.current
+      if (Math.abs(anchorDelta) >= DIRECTION_FLIP_MIN_DELTA_PX) {
+        directionRef.current = anchorDelta > 0 ? 'down' : 'up'
+        directionAnchorRef.current = scroll
+      }
+      const direction = directionRef.current
 
       const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-section]'))
       if (sections.length === 0) return

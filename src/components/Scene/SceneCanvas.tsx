@@ -54,7 +54,7 @@ export default function SceneCanvas() {
 
   return (
     <div
-      className="fixed inset-0 -z-10"
+      className="fixed inset-0 z-0 pointer-events-auto"
       onPointerMove={isReducedMotion ? undefined : handlePointerMove}
       aria-hidden="true"
     >

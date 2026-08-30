@@ -9,23 +9,60 @@ import {
   type ContentSectionId,
 } from '@/animations/cyberPath'
 import { CLIP_CONFIG, CLICK_REACT_DEBOUNCE_MS, type CyberClip } from '@/animations/cyberAnimations'
-import { SECTION_CYBER_CONFIG } from './cyberStates'
+import { SECTION_CYBER_CONFIG, ONE_SHOT_ENTRANCE } from './cyberStates'
 import Cyber from './Cyber'
 import CyberInteraction from './CyberInteraction'
 
 const POSITION_DAMP = 4.5
 const ROTATION_DAMP = 5
 const SCALE_DAMP = 5
-/** Forward axis of the exported model relative to +Z; flip to PI if Cyber visibly faces backwards once checked in-browser. */
-const MODEL_FORWARD_OFFSET = 0
+/**
+ * Maps the model's authored front axis onto three.js's lookAt convention (local -Z = forward).
+ * Verified empirically against the real exported GLB via rendered screenshots — see
+ * project_cyber_portfolio_gotchas memory. Flip to Math.PI if Cyber ever visibly faces
+ * backwards again after a model re-export.
+ */
+const MODEL_FORWARD_OFFSET = Math.PI
+/** Camera sits at this offset from Cyber's anchor (mirrors CameraRig's CAMERA_OFFSET) — used to
+ * derive a "face the camera" resting orientation instead of a blind hardcoded rotation. */
+const CAMERA_RELATIVE_DIR = new THREE.Vector3(-0.6, 1.15, 5.4).normalize()
+
+/**
+ * A section's forwardArrival/reverseArrival sequence typically starts with the looping TRAVEL
+ * clip before landing on a "once" flourish (e.g. LAND, POINT) or falling through to the
+ * section's idle clip once the queue empties. Looping clips never fire the mixer's 'finished'
+ * event, so the sequence can never advance past one on its own — it would play TRAVEL forever
+ * and whatever comes after (including the idle clip) would never trigger. Advance past a
+ * looping clip sitting at the head of the queue once either condition below is true. Both
+ * conditions exist because scroll progress alone isn't reliable everywhere: the last section
+ * (contact) sits flush with the bottom of the document, so its sectionProgress can structurally
+ * never exceed 0 — only the elapsed-time fallback can ever unstick it.
+ */
+const LOOP_CLIP_ADVANCE_PROGRESS = 0.12
+const LOOP_CLIP_ADVANCE_MS = 900
+
+/** Drag-to-orbit tuning: horizontal pixels of drag → radians of yaw, click-vs-drag distance
+ * threshold, and how fast released drag momentum decays back to the scroll-driven orientation. */
+const DRAG_YAW_PER_PIXEL = 0.012
+const DRAG_CLICK_THRESHOLD_PX = 6
+const INERTIA_DECAY = 3.5
+const INERTIA_STOP_EPS = 0.03
+const MAX_DRAG_ANGULAR_VELOCITY = 14
+
+/** Expressive clips clicking Cyber cycles through, independent of scroll/section state. */
+const REACTION_CLIPS: CyberClip[] = ['CLICK_REACT', 'WAVE', 'POWER_POSE', 'BOW']
 
 const UP = new THREE.Vector3(0, 1, 0)
+const ZERO = new THREE.Vector3(0, 0, 0)
 const _targetQuat = new THREE.Quaternion()
 const _forwardOffsetQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, MODEL_FORWARD_OFFSET, 0))
 const _lookMatrix = new THREE.Matrix4()
 const _forwardPoint = new THREE.Vector3()
+const _dragDeltaQuat = new THREE.Quaternion()
+// Resting orientation: face the camera's relative direction, using the same forward-axis
+// correction as the directional (travel) case below, so both stay consistent.
 const _settledQuat = new THREE.Quaternion()
-  .setFromEuler(new THREE.Euler(0, Math.PI, 0))
+  .setFromRotationMatrix(new THREE.Matrix4().lookAt(ZERO, CAMERA_RELATIVE_DIR, UP))
   .multiply(_forwardOffsetQuat)
 
 export default function CyberController() {
@@ -36,7 +73,24 @@ export default function CyberController() {
   const sequenceRef = useRef<CyberClip[]>([])
   const clickPlayingRef = useRef(false)
   const lastClickTimeRef = useRef(0)
+  const reactionIndexRef = useRef(0)
+  const currentReactionClipRef = useRef<CyberClip>('CLICK_REACT')
+  const visitedEntranceRef = useRef<Partial<Record<ContentSectionId, true>>>({})
+  const sectionEnterTimeRef = useRef(0)
   const emissiveMatsRef = useRef<{ mat: THREE.MeshStandardMaterial; base: number }[]>([])
+
+  // Drag-to-orbit state. dragActiveRef gates the window-level listeners below; the rotation
+  // itself is applied directly to group.quaternion as raw deltas come in (see effect below), so
+  // it never fights the scroll-driven slerp in useFrame — that slerp is simply skipped while
+  // dragActiveRef or |inertiaVelocityRef| is nonzero, and resumes gracefully once both settle.
+  const dragActiveRef = useRef(false)
+  const dragStartXRef = useRef(0)
+  const dragLastXRef = useRef(0)
+  const dragLastTimeRef = useRef(0)
+  const dragTotalMovedRef = useRef(0)
+  const dragVelocityRef = useRef(0)
+  const inertiaVelocityRef = useRef(0)
+  const lastPointerPointRef = useRef<[number, number, number] | null>(null)
 
   const qualityTier = useAppStore((s) => s.qualityTier)
   const currentSection = useAppStore((s) => s.currentSection)
@@ -54,9 +108,10 @@ export default function CyberController() {
   const crossfadeTo = useCallback((clip: CyberClip) => {
     const actions = actionsRef.current
     const next = actions[clip]
-    if (!next) return
-    const prevName = activeClipRef.current
-    const prev = prevName ? actions[prevName] : null
+    if (!next) {
+      console.warn(`[Cyber] clip "${clip}" not found in loaded GLB — have: ${Object.keys(actions).join(', ')}`)
+      return
+    }
     const cfg = CLIP_CONFIG[clip]
 
     next.reset()
@@ -64,7 +119,15 @@ export default function CyberController() {
     next.clampWhenFinished = !cfg.loop
     next.fadeIn(cfg.fadeDuration)
     next.play()
-    if (prev && prev !== next) prev.fadeOut(cfg.fadeDuration)
+    // Fade out every OTHER action still contributing weight — not just the previously started
+    // one. A finished "once" clip clamps its last frame at full weight without counting as
+    // running, so tracking a single prev leaked every clamped pose into the blend forever and
+    // three.js's weighted averaging rendered the same muddy stance in every section.
+    for (const action of Object.values(actions)) {
+      if (action && action !== next && (action.isRunning() || action.getEffectiveWeight() > 0)) {
+        action.fadeOut(cfg.fadeDuration)
+      }
+    }
     activeClipRef.current = clip
   }, [])
 
@@ -90,46 +153,119 @@ export default function CyberController() {
           | undefined
         if (!finished) return
 
-        if (clickPlayingRef.current && finished === 'CLICK_REACT') {
+        // NOTE: activeClipRef must keep pointing at the finished clip — it's what the next
+        // crossfadeTo fades out, and it stops an identical desired clip (e.g. POINT finishing
+        // into a POINT idle) from being reset and replayed instead of holding its last frame.
+        if (clickPlayingRef.current && finished === currentReactionClipRef.current) {
           clickPlayingRef.current = false
-          activeClipRef.current = null
           return
         }
         if (sequenceRef.current.length && finished === sequenceRef.current[0]) {
           sequenceRef.current = sequenceRef.current.slice(1)
-          activeClipRef.current = null
         }
       }
       mixer.addEventListener('finished', onFinished)
+
+      // Dev-only introspection for Playwright/console verification of clip state + orientation.
+      if (import.meta.env.DEV) {
+        ;(window as unknown as Record<string, unknown>).__cyberDebug = {
+          clips: Object.keys(actions),
+          group: groupRef.current,
+          getActiveClip: () => activeClipRef.current,
+          getSequence: () => [...sequenceRef.current],
+          getWeights: () =>
+            Object.fromEntries(
+              Object.entries(actionsRef.current).map(([k, a]) => [k, a ? +a.getEffectiveWeight().toFixed(3) : 0]),
+            ),
+        }
+      }
     },
     [],
   )
 
   useEffect(() => {
     if (currentSection === 'loading') return
-    const cfg = SECTION_CYBER_CONFIG[currentSection as ContentSectionId]
+    const section = currentSection as ContentSectionId
+    const cfg = SECTION_CYBER_CONFIG[section]
     const forward = scrollDirection === 'down'
-    const seq = forward
-      ? cfg.forwardArrival.length
-        ? cfg.forwardArrival
-        : [cfg.idleClip]
-      : cfg.reverseArrival.length
-        ? cfg.reverseArrival
-        : [cfg.idleClip]
-    sequenceRef.current = seq
+    const arrival = forward ? cfg.forwardArrival : cfg.reverseArrival
+    // One-shot sections (about, contact) only get their scripted entrance flourish the first
+    // time they're entered this session; later visits just settle straight into the idle clip.
+    const alreadySeen = ONE_SHOT_ENTRANCE[section] && visitedEntranceRef.current[section]
+    sequenceRef.current = !alreadySeen && arrival.length ? arrival : [cfg.idleClip]
+    visitedEntranceRef.current[section] = true
+    sectionEnterTimeRef.current = performance.now()
   }, [currentSection, scrollDirection])
 
-  const handleCyberClick = useCallback((point: [number, number, number]) => {
+  const triggerReaction = useCallback((point: [number, number, number] | null) => {
     const now = performance.now()
     if (now - lastClickTimeRef.current < CLICK_REACT_DEBOUNCE_MS) return
     lastClickTimeRef.current = now
+    currentReactionClipRef.current = REACTION_CLIPS[reactionIndexRef.current % REACTION_CLIPS.length]
+    reactionIndexRef.current += 1
     clickPlayingRef.current = true
     useAppStore.getState().triggerClick(point)
   }, [])
 
+  const handleCyberPointerDown = useCallback((point: [number, number, number], clientX: number) => {
+    dragActiveRef.current = true
+    dragStartXRef.current = clientX
+    dragLastXRef.current = clientX
+    dragLastTimeRef.current = performance.now()
+    dragTotalMovedRef.current = 0
+    dragVelocityRef.current = 0
+    inertiaVelocityRef.current = 0
+    document.body.style.cursor = 'grabbing'
+    // Stash the down-point so a released click (no meaningful drag distance) still reports
+    // where Cyber was touched, same as the old click-only handler did.
+    lastPointerPointRef.current = point
+  }, [])
+
   const handleHoverChange = useCallback((hovered: boolean) => {
     useAppStore.getState().setInteractionState(hovered ? 'hovered' : 'idle')
+    if (!dragActiveRef.current) document.body.style.cursor = hovered ? 'grab' : 'auto'
   }, [])
+
+  // Window-level drag tracking: pointerdown on Cyber (via CyberInteraction) arms this; pointermove
+  // rotates the model directly by the raw pixel delta (so dragging feels 1:1 and never fights the
+  // scroll-driven slerp, which is skipped below while dragging); pointerup either resolves as a
+  // click (negligible movement → cycle a reaction clip) or lets released angular velocity decay
+  // as inertia, after which the scroll-driven slerp naturally takes back over.
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      if (!dragActiveRef.current || !groupRef.current) return
+      const now = performance.now()
+      const dt = Math.max((now - dragLastTimeRef.current) / 1000, 1 / 240)
+      const dx = e.clientX - dragLastXRef.current
+      dragLastXRef.current = e.clientX
+      dragLastTimeRef.current = now
+      dragTotalMovedRef.current = Math.max(dragTotalMovedRef.current, Math.abs(e.clientX - dragStartXRef.current))
+      const yawDelta = -dx * DRAG_YAW_PER_PIXEL
+      groupRef.current.quaternion.multiply(_dragDeltaQuat.setFromAxisAngle(UP, yawDelta))
+      dragVelocityRef.current = THREE.MathUtils.clamp(yawDelta / dt, -MAX_DRAG_ANGULAR_VELOCITY, MAX_DRAG_ANGULAR_VELOCITY)
+    }
+
+    const onPointerUp = () => {
+      if (!dragActiveRef.current) return
+      dragActiveRef.current = false
+      const isHovered = useAppStore.getState().interactionState === 'hovered'
+      document.body.style.cursor = isHovered ? 'grab' : 'auto'
+      if (dragTotalMovedRef.current < DRAG_CLICK_THRESHOLD_PX) {
+        triggerReaction(lastPointerPointRef.current)
+      } else {
+        inertiaVelocityRef.current = dragVelocityRef.current
+      }
+    }
+
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerUp)
+    }
+  }, [triggerReaction])
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 1 / 30)
@@ -154,25 +290,57 @@ export default function CyberController() {
 
       const cfg = SECTION_CYBER_CONFIG[section]
 
+      // A queued clip missing from the loaded GLB would never fire 'finished' and would stall
+      // the sequence forever — skip it loudly instead. Only once actions are actually loaded
+      // (mixer set), so an in-flight model load doesn't drain the queue.
+      while (mixer && sequenceRef.current.length > 0 && !actionsRef.current[sequenceRef.current[0]]) {
+        console.warn(`[Cyber] skipping queued clip "${sequenceRef.current[0]}" — not in loaded GLB`)
+        sequenceRef.current = sequenceRef.current.slice(1)
+      }
+
+      // See LOOP_CLIP_ADVANCE_PROGRESS: unstick the sequence from a looping clip (TRAVEL) that
+      // will never fire 'finished' once we're far enough into the section for it to be done.
+      if (
+        sequenceRef.current.length > 0 &&
+        CLIP_CONFIG[sequenceRef.current[0]].loop &&
+        (state.sectionProgress > LOOP_CLIP_ADVANCE_PROGRESS ||
+          performance.now() - sectionEnterTimeRef.current > LOOP_CLIP_ADVANCE_MS)
+      ) {
+        sequenceRef.current = sequenceRef.current.slice(1)
+      }
+
       let desired: CyberClip
       if (clickPlayingRef.current) {
-        desired = 'CLICK_REACT'
+        desired = currentReactionClipRef.current
       } else if (sequenceRef.current.length > 0) {
         desired = sequenceRef.current[0]
       } else {
         desired = cfg.idleClip
       }
 
-      const isDirectional = desired === 'TRAVEL' || desired === 'FLIP' || desired === 'SLIDE'
-
-      if (isDirectional && tangent.lengthSq() > 0.0001) {
-        _forwardPoint.copy(group.position).add(tangent)
-        _lookMatrix.lookAt(group.position, _forwardPoint, UP)
-        _targetQuat.setFromRotationMatrix(_lookMatrix).multiply(_forwardOffsetQuat)
+      // While the user is actively dragging (or released drag momentum is still decaying),
+      // rotation is user-owned — skip the scroll-driven facing entirely so it can't fight the
+      // gesture. Position keeps following the scroll spline underneath either way. Once drag and
+      // inertia both settle, the slerp below naturally eases back to the scroll-driven facing.
+      const hasInertia = Math.abs(inertiaVelocityRef.current) > INERTIA_STOP_EPS
+      if (dragActiveRef.current || hasInertia) {
+        if (!dragActiveRef.current && hasInertia) {
+          group.quaternion.multiply(_dragDeltaQuat.setFromAxisAngle(UP, inertiaVelocityRef.current * delta))
+          inertiaVelocityRef.current *= Math.exp(-INERTIA_DECAY * delta)
+          if (Math.abs(inertiaVelocityRef.current) <= INERTIA_STOP_EPS) inertiaVelocityRef.current = 0
+        }
+        // dragActiveRef case: rotation is already applied directly by the pointermove listener.
       } else {
-        _targetQuat.copy(_settledQuat)
+        const isDirectional = desired === 'TRAVEL' || desired === 'FLIP' || desired === 'SLIDE'
+        if (isDirectional && tangent.lengthSq() > 0.0001) {
+          _forwardPoint.copy(group.position).add(tangent)
+          _lookMatrix.lookAt(group.position, _forwardPoint, UP)
+          _targetQuat.setFromRotationMatrix(_lookMatrix).multiply(_forwardOffsetQuat)
+        } else {
+          _targetQuat.copy(_settledQuat)
+        }
+        group.quaternion.slerp(_targetQuat, 1 - Math.exp(-ROTATION_DAMP * delta))
       }
-      group.quaternion.slerp(_targetQuat, 1 - Math.exp(-ROTATION_DAMP * delta))
 
       const targetScale = scaleForSection(section)
       const s = THREE.MathUtils.damp(group.scale.x, targetScale, SCALE_DAMP, delta)
@@ -181,7 +349,7 @@ export default function CyberController() {
       if (desired !== activeClipRef.current) crossfadeTo(desired)
     }
 
-    const hoverBoost = state.interactionState === 'hovered' ? 1.15 : 1
+    const hoverBoost = state.interactionState === 'hovered' || dragActiveRef.current ? 1.15 : 1
     for (const { mat, base } of emissiveMatsRef.current) {
       mat.emissiveIntensity = THREE.MathUtils.damp(mat.emissiveIntensity, base * hoverBoost, 6, delta)
     }
@@ -193,7 +361,7 @@ export default function CyberController() {
     <group ref={groupRef}>
       <pointLight position={[0.6, 0.9, 1.4]} intensity={22} color="#ffffff" distance={8} decay={2} />
       <pointLight position={[-0.8, 0.2, -0.6]} intensity={10} color="#3fd8ff" distance={6} decay={2} />
-      <CyberInteraction onCyberClick={handleCyberClick} onHoverChange={handleHoverChange}>
+      <CyberInteraction onCyberPointerDown={handleCyberPointerDown} onHoverChange={handleHoverChange}>
         <Cyber key={modelPath} modelPath={modelPath} onReady={handleReady} />
       </CyberInteraction>
     </group>

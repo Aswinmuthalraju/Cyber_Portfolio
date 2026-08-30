@@ -137,26 +137,28 @@ export default function Projects() {
     <section
       id="projects"
       data-section="projects"
-      className="relative flex min-h-screen w-full flex-col justify-center px-6 py-24 md:px-16"
+      className="relative flex min-h-screen w-full flex-col justify-start px-6 pt-40 pb-16 pointer-events-none md:justify-center md:py-24 md:px-16"
     >
-      <p
-        className="mb-4 font-display text-xs tracking-[0.35em] uppercase"
-        style={{ color: 'var(--text-meta)' }}
-      >
-        04 — PROJECTS
-      </p>
+      <div className="pointer-events-auto max-w-3xl">
+        <p
+          className="mb-4 font-display text-xs tracking-[0.35em] uppercase"
+          style={{ color: 'var(--text-meta)' }}
+        >
+          04 — PROJECTS
+        </p>
 
-      <h2
-        className="font-display font-bold uppercase leading-[0.95] tracking-[-0.02em]"
-        style={{ fontSize: 'clamp(2.25rem, 5.5vw, 4.5rem)', color: 'var(--text-heading)' }}
-      >
-        Projects
-      </h2>
+        <h2
+          className="font-display font-bold uppercase leading-[0.95] tracking-[-0.02em]"
+          style={{ fontSize: 'clamp(2.25rem, 5.5vw, 4.5rem)', color: 'var(--text-heading)' }}
+        >
+          Projects
+        </h2>
 
-      <div className="mt-4 max-w-3xl">
-        {projects.map((project) => (
-          <ProjectCard key={project.id} project={project} />
-        ))}
+        <div className="mt-4">
+          {projects.map((project) => (
+            <ProjectCard key={project.id} project={project} />
+          ))}
+        </div>
       </div>
     </section>
   )

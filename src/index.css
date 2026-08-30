@@ -32,6 +32,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * #root has no position/z-index of its own, so it never forms a stacking context — the
+ * negative z-index on the persistent <Canvas> (SceneCanvas.tsx) is scoped to the *page's*
+ * root stacking context, which means it paints BEHIND #root's own (invisible) in-flow box,
+ * not just behind the visible page content inside it. Once <main> and each section go
+ * pointer-events:none so drags/clicks can reach Cyber through empty space, hit-testing would
+ * otherwise still resolve to this empty #root box instead of passing through to the canvas.
+ * Every actually-interactive layer (Nav, the content column inside each section, the loader
+ * while visible) sets its own pointer-events:auto explicitly, so this is safe to blanket-disable.
+ */
+#root {
+  pointer-events: none;
+}
+
 h1,
 h2,
 h3 {

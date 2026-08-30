@@ -3,24 +3,31 @@ import type { ThreeEvent } from '@react-three/fiber'
 
 interface CyberInteractionProps {
   children: ReactNode
-  onCyberClick: (point: [number, number, number]) => void
+  onCyberPointerDown: (point: [number, number, number], clientX: number) => void
   onHoverChange: (hovered: boolean) => void
 }
 
-export default function CyberInteraction({ children, onCyberClick, onHoverChange }: CyberInteractionProps) {
-  const handleClick = useCallback(
-    (e: ThreeEvent<MouseEvent>) => {
+/**
+ * Owns only hit-testing + hover affordance. Click-vs-drag distinction and the drag gesture
+ * itself are handled by CyberController via window-level pointermove/pointerup listeners once a
+ * pointerdown lands here — that's the only reliable way to keep tracking the drag once the
+ * pointer moves off Cyber's mesh bounds mid-gesture (R3F's own pointer events won't fire for
+ * that), and it lets us cleanly distinguish "click" from "drag released" in one place.
+ */
+export default function CyberInteraction({ children, onCyberPointerDown, onHoverChange }: CyberInteractionProps) {
+  const handlePointerDown = useCallback(
+    (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation()
-      onCyberClick([e.point.x, e.point.y, e.point.z])
+      onCyberPointerDown([e.point.x, e.point.y, e.point.z], e.clientX)
     },
-    [onCyberClick],
+    [onCyberPointerDown],
   )
 
   const handlePointerOver = useCallback(
     (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation()
       onHoverChange(true)
-      document.body.style.cursor = 'pointer'
+      document.body.style.cursor = 'grab'
     },
     [onHoverChange],
   )
@@ -35,7 +42,7 @@ export default function CyberInteraction({ children, onCyberClick, onHoverChange
   )
 
   return (
-    <group onClick={handleClick} onPointerOver={handlePointerOver} onPointerOut={handlePointerOut}>
+    <group onPointerDown={handlePointerDown} onPointerOver={handlePointerOver} onPointerOut={handlePointerOut}>
       {children}
     </group>
   )
