@@ -1,4 +1,6 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react'
+import { scrollToSection } from '@/hooks/useScrollProgress'
+import type { SectionId } from '@/animations/cyberPath'
 
 type Variant = 'primary' | 'secondary' | 'ghost'
 
@@ -78,8 +80,24 @@ export default function Button({ children, variant = 'primary', className = '', 
   )
 
   if (href) {
+    const isAnchor = href.startsWith('#')
+    const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+      if (isAnchor) {
+        e.preventDefault()
+        const targetId = href.slice(1) as SectionId
+        scrollToSection(targetId)
+      }
+      (rest as AnchorHTMLAttributes<HTMLAnchorElement>).onClick?.(e)
+    }
+
     return (
-      <a href={href} className={classes} style={primaryStyle} {...(rest as AnchorHTMLAttributes<HTMLAnchorElement>)}>
+      <a
+        href={href}
+        className={classes}
+        style={primaryStyle}
+        {...(rest as AnchorHTMLAttributes<HTMLAnchorElement>)}
+        onClick={handleClick}
+      >
         {content}
       </a>
     )

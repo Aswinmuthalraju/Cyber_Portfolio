@@ -81,13 +81,39 @@ const METHODS: ContactMethod[] = [
 
 export default function Contact() {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' })
+  const [error, setError] = useState<string | null>(null)
 
   // No backend wiring exists for this form — submitting composes a prefilled email in the
   // visitor's own mail app instead, which is honest and actually delivers.
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const subject = encodeURIComponent(form.subject || `Portfolio contact from ${form.name}`)
-    const body = encodeURIComponent(`${form.message}\n\n— ${form.name}${form.email ? ` (${form.email})` : ''}`)
+    setError(null)
+
+    const trimmedName = form.name.trim()
+    const trimmedMessage = form.message.trim()
+    const trimmedSubject = form.subject.trim()
+    const trimmedEmail = form.email.trim()
+
+    if (!trimmedName) {
+      setError('Please provide your name.')
+      return
+    }
+    if (!trimmedMessage) {
+      setError('Please write a message before sending.')
+      return
+    }
+
+    const subject = encodeURIComponent(trimmedSubject || `Portfolio contact from ${trimmedName}`)
+    const body = encodeURIComponent(
+      `${trimmedMessage}\n\n— ${trimmedName}${trimmedEmail ? ` (${trimmedEmail})` : ''}`,
+    )
+
+    // Mailto URLs over ~2000 chars get silently truncated by some mail handlers
+    if (subject.length + body.length > 1800) {
+      setError('Message is very long for an email app launch. Please shorten slightly or send directly to aswinmuthalraju27@gmail.com.')
+      return
+    }
+
     window.location.href = `mailto:${links.email}?subject=${subject}&body=${body}`
   }
 
@@ -226,6 +252,11 @@ export default function Contact() {
                 required
               />
             </label>
+            {error && (
+              <p className="text-xs font-medium text-rose-400" role="alert">
+                {error}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-4">
               <Button type="submit">Send via email app</Button>
               <span className="text-xs" style={{ color: 'var(--text-meta)' }}>
