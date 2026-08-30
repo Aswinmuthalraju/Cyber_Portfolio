@@ -66,7 +66,13 @@ const _settledQuat = new THREE.Quaternion()
   .multiply(_forwardOffsetQuat)
 
 export default function CyberController() {
+  /** Outer group: spline position only. The pointLights live here so they are NEVER affected by
+   * per-section model scaling — when they sat inside the scaled group, every section with
+   * SECTION_SCALE < 1 (all but hero) shrank the lights' local offsets, pulling them
+   * proportionally closer to the mesh and blowing out the exposure. */
   const groupRef = useRef<THREE.Group>(null)
+  /** Inner group: per-section scale + facing/drag rotation + the model itself. */
+  const modelRef = useRef<THREE.Group>(null)
   const actionsRef = useRef<Record<string, THREE.AnimationAction | null>>({})
   const mixerRef = useRef<THREE.AnimationMixer | null>(null)
   const activeClipRef = useRef<CyberClip | null>(null)
@@ -102,7 +108,7 @@ export default function CyberController() {
   useEffect(() => {
     const { position } = sampleCyberPath(0)
     groupRef.current?.position.copy(position)
-    groupRef.current?.quaternion.copy(_settledQuat)
+    modelRef.current?.quaternion.copy(_settledQuat)
   }, [])
 
   const crossfadeTo = useCallback((clip: CyberClip) => {
@@ -236,7 +242,7 @@ export default function CyberController() {
   // as inertia, after which the scroll-driven slerp naturally takes back over.
   useEffect(() => {
     const onPointerMove = (e: PointerEvent) => {
-      if (!dragActiveRef.current || !groupRef.current) return
+      if (!dragActiveRef.current || !modelRef.current) return
       const now = performance.now()
       const dt = Math.max((now - dragLastTimeRef.current) / 1000, 1 / 240)
       const dx = e.clientX - dragLastXRef.current
@@ -246,7 +252,7 @@ export default function CyberController() {
       // Positive: dragging right swings Cyber's visible front toward screen-right, like spinning
       // a globe. (The old negation fought the Math.PI forward-offset correction and inverted it.)
       const yawDelta = dx * DRAG_YAW_PER_PIXEL
-      groupRef.current.quaternion.multiply(_dragDeltaQuat.setFromAxisAngle(UP, yawDelta))
+      modelRef.current.quaternion.multiply(_dragDeltaQuat.setFromAxisAngle(UP, yawDelta))
       dragVelocityRef.current = THREE.MathUtils.clamp(yawDelta / dt, -MAX_DRAG_ANGULAR_VELOCITY, MAX_DRAG_ANGULAR_VELOCITY)
     }
 
@@ -276,14 +282,15 @@ export default function CyberController() {
     const delta = Math.min(rawDelta, 1 / 30)
     const state = useAppStore.getState()
     const group = groupRef.current
+    const model = modelRef.current
     const mixer = mixerRef.current
-    if (!group) return
+    if (!group || !model) return
 
     if (isReducedMotion) {
       if (activeClipRef.current !== 'IDLE_FLOAT') crossfadeTo('IDLE_FLOAT')
       group.position.lerp(_forwardPoint.set(1.6, 0.4, 0), 0.05)
-      group.quaternion.slerp(_settledQuat, 0.05)
-      group.scale.setScalar(THREE.MathUtils.damp(group.scale.x, 1, SCALE_DAMP, delta))
+      model.quaternion.slerp(_settledQuat, 0.05)
+      model.scale.setScalar(THREE.MathUtils.damp(model.scale.x, 1, SCALE_DAMP, delta))
     } else if (state.currentSection !== 'loading') {
       const section = state.currentSection as ContentSectionId
       const t = sectionToGlobalT(section, state.sectionProgress)
@@ -330,7 +337,7 @@ export default function CyberController() {
       const hasInertia = Math.abs(inertiaVelocityRef.current) > INERTIA_STOP_EPS
       if (dragActiveRef.current || hasInertia) {
         if (!dragActiveRef.current && hasInertia) {
-          group.quaternion.multiply(_dragDeltaQuat.setFromAxisAngle(UP, inertiaVelocityRef.current * delta))
+          model.quaternion.multiply(_dragDeltaQuat.setFromAxisAngle(UP, inertiaVelocityRef.current * delta))
           inertiaVelocityRef.current *= Math.exp(-INERTIA_DECAY * delta)
           if (Math.abs(inertiaVelocityRef.current) <= INERTIA_STOP_EPS) inertiaVelocityRef.current = 0
         }
@@ -344,12 +351,12 @@ export default function CyberController() {
         } else {
           _targetQuat.copy(_settledQuat)
         }
-        group.quaternion.slerp(_targetQuat, 1 - Math.exp(-ROTATION_DAMP * delta))
+        model.quaternion.slerp(_targetQuat, 1 - Math.exp(-ROTATION_DAMP * delta))
       }
 
       const targetScale = scaleForSection(section)
-      const s = THREE.MathUtils.damp(group.scale.x, targetScale, SCALE_DAMP, delta)
-      group.scale.setScalar(s)
+      const s = THREE.MathUtils.damp(model.scale.x, targetScale, SCALE_DAMP, delta)
+      model.scale.setScalar(s)
 
       if (desired !== activeClipRef.current) crossfadeTo(desired)
     }
@@ -364,11 +371,14 @@ export default function CyberController() {
 
   return (
     <group ref={groupRef}>
+      {/* Lights deliberately OUTSIDE the scaled model group — see groupRef/modelRef comment. */}
       <pointLight position={[0.6, 0.9, 1.4]} intensity={22} color="#ffffff" distance={8} decay={2} />
       <pointLight position={[-0.8, 0.2, -0.6]} intensity={10} color="#3fd8ff" distance={6} decay={2} />
-      <CyberInteraction onCyberPointerDown={handleCyberPointerDown} onHoverChange={handleHoverChange}>
-        <Cyber key={modelPath} modelPath={modelPath} onReady={handleReady} />
-      </CyberInteraction>
+      <group ref={modelRef}>
+        <CyberInteraction onCyberPointerDown={handleCyberPointerDown} onHoverChange={handleHoverChange}>
+          <Cyber key={modelPath} modelPath={modelPath} onReady={handleReady} />
+        </CyberInteraction>
+      </group>
     </group>
   )
 }
