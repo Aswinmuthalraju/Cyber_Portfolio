@@ -53,7 +53,7 @@ export default function SceneCanvas() {
       <Canvas
         dpr={dpr}
         gl={{ antialias: qualityTier !== 'low', powerPreference: 'high-performance' }}
-        camera={{ fov: 45, near: 0.1, far: 700, position: [1, 1.5, 5.4] }}
+        camera={{ fov: 48, near: 0.1, far: 700, position: [1, 1.5, 5.4] }}
       >
         <SceneSetup />
         <Lighting />

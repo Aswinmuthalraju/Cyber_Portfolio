@@ -30,30 +30,33 @@ const ANCHOR_POINTS: Record<ContentSectionId, THREE.Vector3Tuple> = {
  * layout must put its text column on the OPPOSITE side (see the lg:grid-cols-12 splits in
  * src/components/sections/*) — keep the two in sync through this one config.
  * `lookYAdjust` shifts him vertically instead (negative = he renders higher on screen); contact
- * uses it to hold him above its centered text.
+ * uses it to hold him above its centered text. `bias` overrides the default lateral pan magnitude
+ * (CameraRig's SIDE_LOOK_BIAS) for sections whose arrival pose reaches further across the frame
+ * (About's FLIP/LAND flourish, Experience's diagonal SLIDE) and need extra clearance from text.
  */
 export interface SectionFraming {
   side: 'left' | 'right' | 'center'
+  bias?: number
   lookYAdjust?: number
 }
 
 export const SECTION_FRAMING: Record<ContentSectionId, SectionFraming> = {
   hero: { side: 'right' },
-  about: { side: 'left' },
+  about: { side: 'left', bias: 2.6 },
   skills: { side: 'right' },
   projects: { side: 'right' },
-  experience: { side: 'left' },
+  experience: { side: 'left', bias: 2.7 },
   achievements: { side: 'right' },
   contact: { side: 'center', lookYAdjust: -1.25 },
 }
 
 export const SECTION_SCALE: Record<ContentSectionId, number> = {
-  hero: 1.0,
-  about: 0.65,
-  skills: 0.6,
-  projects: 0.6,
-  experience: 0.65,
-  achievements: 0.7,
+  hero: 1.05,
+  about: 1.0,
+  skills: 0.95,
+  projects: 0.95,
+  experience: 1.0,
+  achievements: 1.0,
   contact: 0.8,
 }
 

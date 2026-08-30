@@ -15,15 +15,15 @@ const CAM_DAMP = 3.2
  * horizontal mark at typical desktop aspect ratios. */
 const SIDE_LOOK_BIAS = 1.75
 const BIAS_DAMP = 2.5
-const CAMERA_OFFSET_DESKTOP = new THREE.Vector3(-0.6, 1.15, 5.4)
+const CAMERA_OFFSET_DESKTOP = new THREE.Vector3(-0.5, 0.96, 4.5)
 /** Every section's text runs full-width on narrow viewports (there's no side column to keep
  * Cyber clear of, unlike desktop), so on mobile he's framed further back and looking down at him
  * from higher up, which pushes his on-screen silhouette toward the top of the viewport and keeps
  * the vertically-centered text below the fold clear of him — verified by rendered screenshot,
  * not assumed (see project_cyber_portfolio_gotchas memory). */
-const CAMERA_OFFSET_MOBILE = new THREE.Vector3(0, 2.6, 8.5)
+const CAMERA_OFFSET_MOBILE = new THREE.Vector3(0, 2.7, 8.0)
 const LOOK_Y_BIAS_DESKTOP = 0.3
-const LOOK_Y_BIAS_MOBILE = -2.1
+const LOOK_Y_BIAS_MOBILE = -1.9
 const MOBILE_BREAKPOINT = 768
 
 const _anchor = new THREE.Vector3()
@@ -62,7 +62,8 @@ export default function CameraRig() {
     let biasTargetY = 0
     if (!isMobile && state.currentSection !== 'loading') {
       const framing = SECTION_FRAMING[state.currentSection as ContentSectionId]
-      biasTargetX = framing.side === 'right' ? -SIDE_LOOK_BIAS : framing.side === 'left' ? SIDE_LOOK_BIAS : 0
+      const bias = framing.bias ?? SIDE_LOOK_BIAS
+      biasTargetX = framing.side === 'right' ? -bias : framing.side === 'left' ? bias : 0
       biasTargetY = framing.lookYAdjust ?? 0
     }
     lookBias.current.x = THREE.MathUtils.damp(lookBias.current.x, biasTargetX, BIAS_DAMP, delta)

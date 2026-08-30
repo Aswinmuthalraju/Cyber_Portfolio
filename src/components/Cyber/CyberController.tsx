@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import * as THREE from 'three'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useAppStore } from '@/store/useAppStore'
 import {
   sampleCyberPath,
@@ -16,6 +16,11 @@ import CyberInteraction from './CyberInteraction'
 const POSITION_DAMP = 4.5
 const ROTATION_DAMP = 5
 const SCALE_DAMP = 5
+/** Mirrors CameraRig's mobile breakpoint/framing knob: mobile has far less lateral room (text
+ * sits below Cyber, not beside him) and no side-column clearance to absorb the desktop sizing
+ * pass's larger SECTION_SCALE values, so it needs its own, smaller multiplier. */
+const MOBILE_BREAKPOINT = 768
+const MOBILE_SCALE_FACTOR = 0.72
 /**
  * Maps the model's authored front axis onto three.js's lookAt convention (local -Z = forward).
  * Verified empirically against the real exported GLB via rendered screenshots — see
@@ -65,7 +70,13 @@ const _settledQuat = new THREE.Quaternion()
   .setFromRotationMatrix(new THREE.Matrix4().lookAt(ZERO, CAMERA_RELATIVE_DIR, UP))
   .multiply(_forwardOffsetQuat)
 
+/** Reused scratch objects for the dev-only screen-bounds measurement below — avoids per-call
+ * allocation since it's polled repeatedly from Playwright during sizing QA. */
+const _box = new THREE.Box3()
+const _corner = new THREE.Vector3()
+
 export default function CyberController() {
+  const { camera, size } = useThree()
   /** Outer group: spline position only. The pointLights live here so they are NEVER affected by
    * per-section model scaling — when they sat inside the scaled group, every section with
    * SECTION_SCALE < 1 (all but hero) shrank the lights' local offsets, pulling them
@@ -189,6 +200,44 @@ export default function CyberController() {
             Object.fromEntries(
               Object.entries(actionsRef.current).map(([k, a]) => [k, a ? +a.getEffectiveWeight().toFixed(3) : 0]),
             ),
+          // On-screen bounding box of the model in CSS pixels — used to verify apparent size
+          // per section against the viewport instead of eyeballing screenshots.
+          getScreenBounds: () => {
+            const model = modelRef.current
+            if (!model) return null
+            _box.setFromObject(model)
+            if (_box.isEmpty()) return null
+            let minX = Infinity
+            let maxX = -Infinity
+            let minY = Infinity
+            let maxY = -Infinity
+            for (let i = 0; i < 8; i++) {
+              _corner.set(
+                i & 1 ? _box.max.x : _box.min.x,
+                i & 2 ? _box.max.y : _box.min.y,
+                i & 4 ? _box.max.z : _box.min.z,
+              )
+              _corner.project(camera)
+              const sx = ((_corner.x + 1) / 2) * size.width
+              const sy = ((1 - _corner.y) / 2) * size.height
+              minX = Math.min(minX, sx)
+              maxX = Math.max(maxX, sx)
+              minY = Math.min(minY, sy)
+              maxY = Math.max(maxY, sy)
+            }
+            return {
+              minX,
+              maxX,
+              minY,
+              maxY,
+              heightPx: maxY - minY,
+              widthPx: maxX - minX,
+              heightPct: (maxY - minY) / size.height,
+              widthPct: (maxX - minX) / size.width,
+              viewportW: size.width,
+              viewportH: size.height,
+            }
+          },
         }
       }
     },
@@ -357,7 +406,7 @@ export default function CyberController() {
         model.quaternion.slerp(_targetQuat, 1 - Math.exp(-ROTATION_DAMP * delta))
       }
 
-      const targetScale = scaleForSection(section)
+      const targetScale = scaleForSection(section) * (size.width < MOBILE_BREAKPOINT ? MOBILE_SCALE_FACTOR : 1)
       const s = THREE.MathUtils.damp(model.scale.x, targetScale, SCALE_DAMP, delta)
       model.scale.setScalar(s)
 
