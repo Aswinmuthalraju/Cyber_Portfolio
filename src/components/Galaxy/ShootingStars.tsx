@@ -81,19 +81,19 @@ export default function ShootingStars({ intervalRange = [12, 25], enabled = true
       ),
     [texture],
   )
-  const slots = useMemo<StreakSlot[]>(
-    () =>
-      Array.from({ length: MAX_STREAKS }, () => ({
-        active: false,
-        elapsed: 0,
-        duration: 0,
-        start: new THREE.Vector3(),
-        dir: new THREE.Vector3(1, 0, 0),
-        travelDistance: 0,
-        trailLength: 0,
-        width: 1,
-      })),
-    [],
+  const materialsRef = useRef(materials)
+
+  const slotsRef = useRef<StreakSlot[]>(
+    Array.from({ length: MAX_STREAKS }, () => ({
+      active: false,
+      elapsed: 0,
+      duration: 0,
+      start: new THREE.Vector3(),
+      dir: new THREE.Vector3(1, 0, 0),
+      travelDistance: 0,
+      trailLength: 0,
+      width: 1,
+    })),
   )
   const meshRefs = useRef<(THREE.Mesh | null)[]>([])
   const spawnTimer = useRef(randomBetween(intervalRange[0], intervalRange[1]))
@@ -114,6 +114,7 @@ export default function ShootingStars({ intervalRange = [12, 25], enabled = true
       return
     }
 
+    const slots = slotsRef.current
     spawnTimer.current -= delta
     if (spawnTimer.current <= 0) {
       const idx = slots.findIndex((s) => !s.active)
@@ -141,7 +142,7 @@ export default function ShootingStars({ intervalRange = [12, 25], enabled = true
       mesh.position.copy(scratch)
       mesh.quaternion.setFromUnitVectors(X_AXIS, slot.dir)
       mesh.scale.set(slot.trailLength, slot.width, 1)
-      materials[i].opacity = alphaCurve(t)
+      materialsRef.current[i].opacity = alphaCurve(t)
     }
   })
 

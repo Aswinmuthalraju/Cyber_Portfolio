@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { profile } from '@/data/profile'
 import { projects } from '@/data/projects'
 import { useAppStore } from '@/store/useAppStore'
@@ -18,11 +17,7 @@ const STATS = [
 
 export default function Hero() {
   const currentSection = useAppStore((s) => s.currentSection)
-  const [hasScrolled, setHasScrolled] = useState(false)
-
-  useEffect(() => {
-    if (currentSection !== 'hero') setHasScrolled(true)
-  }, [currentSection])
+  const isHero = currentSection === 'hero' || currentSection === 'loading'
 
   return (
     <section
@@ -97,7 +92,7 @@ export default function Hero() {
         </div>
       </div>
 
-      <ScrollIndicator visible={!hasScrolled} />
+      <ScrollIndicator visible={isHero} />
 
       <style>{`
         @keyframes reveal {

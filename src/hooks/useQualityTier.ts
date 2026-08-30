@@ -16,7 +16,8 @@ function detectGpuTier(): 'high' | 'medium' | 'low' {
     if (/(swiftshader|software|llvmpipe|microsoft basic)/.test(lower)) return 'low'
     if (/(apple m|nvidia|radeon rx|adreno 6|adreno 7|mali-g7)/.test(lower)) return 'high'
     return 'medium'
-  } catch {
+  } catch (err) {
+    console.warn('[useQualityTier] GPU tier detection failed, defaulting to medium tier:', err)
     return 'medium'
   }
 }

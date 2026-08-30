@@ -60,23 +60,32 @@ const LAYER_CONFIG: Record<StarfieldProps['layer'], LayerConfig> = {
 
 const ZERO_PARALLAX = { x: 0, y: 0 }
 
+function createSeededRng(seed: number) {
+  let s = seed
+  return () => {
+    s = (s * 9301 + 49297) % 233280
+    return s / 233280
+  }
+}
+
 function useStarAttributes(count: number, cfg: LayerConfig) {
   return useMemo(() => {
+    const rng = createSeededRng(cfg.radius + count)
     const positions = new Float32Array(Math.max(count, 1) * 3)
     const sizes = new Float32Array(Math.max(count, 1))
     const brightness = new Float32Array(Math.max(count, 1))
     const seeds = new Float32Array(Math.max(count, 1))
 
     for (let i = 0; i < count; i++) {
-      const r = cfg.innerRadius + (cfg.radius - cfg.innerRadius) * Math.cbrt(Math.random())
-      const theta = Math.random() * Math.PI * 2
-      const phi = Math.acos(2 * Math.random() - 1)
+      const r = cfg.innerRadius + (cfg.radius - cfg.innerRadius) * Math.cbrt(rng())
+      const theta = rng() * Math.PI * 2
+      const phi = Math.acos(2 * rng() - 1)
       positions[i * 3] = r * Math.sin(phi) * Math.cos(theta)
       positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta)
       positions[i * 3 + 2] = r * Math.cos(phi)
-      sizes[i] = THREE.MathUtils.lerp(cfg.sizeRange[0], cfg.sizeRange[1], Math.random())
-      brightness[i] = THREE.MathUtils.lerp(cfg.brightnessRange[0], cfg.brightnessRange[1], Math.random())
-      seeds[i] = Math.random()
+      sizes[i] = THREE.MathUtils.lerp(cfg.sizeRange[0], cfg.sizeRange[1], rng())
+      brightness[i] = THREE.MathUtils.lerp(cfg.brightnessRange[0], cfg.brightnessRange[1], rng())
+      seeds[i] = rng()
     }
 
     return { positions, sizes, brightness, seeds }

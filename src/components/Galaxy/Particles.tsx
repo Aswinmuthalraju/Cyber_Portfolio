@@ -16,8 +16,17 @@ function wrap(value: number, bound: number) {
   return r - bound
 }
 
+function createSeededRng(seed: number) {
+  let s = seed
+  return () => {
+    s = (s * 9301 + 49297) % 233280
+    return s / 233280
+  }
+}
+
 function useDustAttributes(count: number, bounds: number) {
   return useMemo(() => {
+    const rng = createSeededRng(count * 7 + bounds)
     const size = Math.max(count, 1)
     const positions = new Float32Array(size * 3)
     const velocities = new Float32Array(size * 3)
@@ -26,21 +35,22 @@ function useDustAttributes(count: number, bounds: number) {
     const seeds = new Float32Array(size)
 
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() * 2 - 1) * bounds
-      positions[i * 3 + 1] = (Math.random() * 2 - 1) * bounds
-      positions[i * 3 + 2] = (Math.random() * 2 - 1) * bounds
-      velocities[i * 3] = (Math.random() - 0.5) * 0.6
-      velocities[i * 3 + 1] = (Math.random() - 0.5) * 0.35
-      velocities[i * 3 + 2] = (Math.random() - 0.5) * 0.6
-      sizes[i] = THREE.MathUtils.lerp(1.3, 3, Math.random())
-      brightness[i] = THREE.MathUtils.lerp(0.35, 0.85, Math.random())
-      seeds[i] = Math.random()
+      positions[i * 3] = (rng() * 2 - 1) * bounds
+      positions[i * 3 + 1] = (rng() * 2 - 1) * bounds
+      positions[i * 3 + 2] = (rng() * 2 - 1) * bounds
+      velocities[i * 3] = (rng() - 0.5) * 0.6
+      velocities[i * 3 + 1] = (rng() - 0.5) * 0.35
+      velocities[i * 3 + 2] = (rng() - 0.5) * 0.6
+      sizes[i] = THREE.MathUtils.lerp(1.3, 3, rng())
+      brightness[i] = THREE.MathUtils.lerp(0.35, 0.85, rng())
+      seeds[i] = rng()
     }
 
     return { positions, velocities, sizes, brightness, seeds }
   }, [count, bounds])
 }
 
+/* oxlint-disable react/immutability */
 export default function Particles({ count = 400, bounds = 30, reducedMotion = false }: ParticlesProps) {
   const { positions, velocities, sizes, brightness, seeds } = useDustAttributes(count, bounds)
   const geoRef = useRef<THREE.BufferGeometry>(null)
@@ -54,6 +64,7 @@ export default function Particles({ count = 400, bounds = 30, reducedMotion = fa
     if (reducedMotion) return
     const posAttr = geoRef.current?.getAttribute('position') as THREE.BufferAttribute | undefined
     if (!posAttr) return
+    // oxlint-disable-next-line react/immutability
     for (let i = 0; i < count; i++) {
       positions[i * 3] = wrap(positions[i * 3] + velocities[i * 3] * delta, bounds)
       positions[i * 3 + 1] = wrap(positions[i * 3 + 1] + velocities[i * 3 + 1] * delta, bounds)

@@ -6,7 +6,9 @@ const RING_FACTOR = 0.16
 
 export default function Cursor() {
   const isReducedMotion = useAppStore((s) => s.isReducedMotion)
-  const [isCoarsePointer, setIsCoarsePointer] = useState(false)
+  const [isCoarsePointer, setIsCoarsePointer] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches,
+  )
   const [isHoveringLink, setIsHoveringLink] = useState(false)
 
   const dotRef = useRef<HTMLDivElement>(null)
@@ -17,7 +19,6 @@ export default function Cursor() {
 
   useEffect(() => {
     const mq = window.matchMedia('(pointer: coarse)')
-    setIsCoarsePointer(mq.matches)
     const onChange = (e: MediaQueryListEvent) => setIsCoarsePointer(e.matches)
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
