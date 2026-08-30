@@ -109,7 +109,10 @@ export default function CyberController() {
     const actions = actionsRef.current
     const next = actions[clip]
     if (!next) {
-      console.warn(`[Cyber] clip "${clip}" not found in loaded GLB — have: ${Object.keys(actions).join(', ')}`)
+      // An empty map just means the GLB hasn't finished loading — only warn on a real mismatch.
+      if (Object.keys(actions).length > 0) {
+        console.warn(`[Cyber] clip "${clip}" not found in loaded GLB — have: ${Object.keys(actions).join(', ')}`)
+      }
       return
     }
     const cfg = CLIP_CONFIG[clip]
