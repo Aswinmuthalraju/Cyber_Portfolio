@@ -240,7 +240,9 @@ export default function CyberController() {
       dragLastXRef.current = e.clientX
       dragLastTimeRef.current = now
       dragTotalMovedRef.current = Math.max(dragTotalMovedRef.current, Math.abs(e.clientX - dragStartXRef.current))
-      const yawDelta = -dx * DRAG_YAW_PER_PIXEL
+      // Positive: dragging right swings Cyber's visible front toward screen-right, like spinning
+      // a globe. (The old negation fought the Math.PI forward-offset correction and inverted it.)
+      const yawDelta = dx * DRAG_YAW_PER_PIXEL
       groupRef.current.quaternion.multiply(_dragDeltaQuat.setFromAxisAngle(UP, yawDelta))
       dragVelocityRef.current = THREE.MathUtils.clamp(yawDelta / dt, -MAX_DRAG_ANGULAR_VELOCITY, MAX_DRAG_ANGULAR_VELOCITY)
     }
