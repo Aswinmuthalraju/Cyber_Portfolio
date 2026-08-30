@@ -1,12 +1,12 @@
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
+import { useAppStore } from '@/store/useAppStore'
 import './materials'
 
 interface StarfieldProps {
   layer: 'far' | 'mid' | 'near'
   count: number
-  parallax?: { x: number; y: number }
   reducedMotion?: boolean
 }
 
@@ -58,7 +58,10 @@ const LAYER_CONFIG: Record<StarfieldProps['layer'], LayerConfig> = {
   },
 }
 
-const ZERO_PARALLAX = { x: 0, y: 0 }
+/** World units the parallax-enabled layers travel (scaled by parallaxFactor) over the full
+ * scroll range. Was previously computed in Galaxy from a reactive scrollProgress prop, which
+ * re-rendered the entire canvas tree every scroll tick — now read via getState() per frame. */
+const PARALLAX_TRAVEL_Y = -12
 
 function createSeededRng(seed: number) {
   let s = seed
@@ -92,7 +95,7 @@ function useStarAttributes(count: number, cfg: LayerConfig) {
   }, [count, cfg])
 }
 
-function StarLayer({ layer, count, parallax = ZERO_PARALLAX, reducedMotion = false }: StarfieldProps) {
+function StarLayer({ layer, count, reducedMotion = false }: StarfieldProps) {
   const cfg = LAYER_CONFIG[layer]
   const { positions, sizes, brightness, seeds } = useStarAttributes(count, cfg)
   const materialRef = useRef<THREE.ShaderMaterial>(null)
@@ -108,8 +111,8 @@ function StarLayer({ layer, count, parallax = ZERO_PARALLAX, reducedMotion = fal
         groupRef.current.rotation.y += delta * cfg.driftSpeed
       }
       if (cfg.parallaxFactor > 0) {
-        groupRef.current.position.x = parallax.x * cfg.parallaxFactor
-        groupRef.current.position.y = parallax.y * cfg.parallaxFactor
+        const scrollProgress = useAppStore.getState().scrollProgress
+        groupRef.current.position.y = scrollProgress * PARALLAX_TRAVEL_Y * cfg.parallaxFactor
       }
     }
   })

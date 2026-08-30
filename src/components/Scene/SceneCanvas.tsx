@@ -55,7 +55,6 @@ function Lighting() {
 
 export default function SceneCanvas() {
   const qualityTier = useAppStore((s) => s.qualityTier)
-  const scrollProgress = useAppStore((s) => s.scrollProgress)
   const isReducedMotion = useAppStore((s) => s.isReducedMotion)
   const [webGLAvailable] = useState(isWebGLSupported)
 
@@ -103,7 +102,7 @@ export default function SceneCanvas() {
         <SceneSetup />
         <Lighting />
         <Suspense fallback={null}>
-          <Galaxy qualityTier={qualityTier} scrollProgress={scrollProgress} reducedMotion={isReducedMotion} />
+          <Galaxy qualityTier={qualityTier} reducedMotion={isReducedMotion} />
           <CyberController />
         </Suspense>
         <CameraRig />

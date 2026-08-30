@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAppStore } from '@/store/useAppStore'
 import { SECTION_ORDER, type ContentSectionId } from '@/animations/cyberPath'
 import { scrollToSection } from '@/hooks/useScrollProgress'
@@ -21,7 +21,8 @@ const SPRING_EASE = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
 
 export default function Nav() {
   const currentSection = useAppStore((s) => s.currentSection)
-  const scrollProgress = useAppStore((s) => s.scrollProgress)
+  const isLoading = currentSection === 'loading'
+  const progressBarRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -41,7 +42,21 @@ export default function Nav() {
     return () => window.removeEventListener('resize', measure)
   }, [currentSection])
 
-  if (currentSection === 'loading') return null
+  // scrollProgress changes every Lenis tick — a reactive subscription would re-render the whole
+  // nav each scroll frame on top of the WebGL loop. Drive the progress bar's width via a
+  // transient store subscription writing straight to the DOM node instead. Re-runs once the
+  // loading gate lifts so the bar node (which only exists post-loading) gets its initial width.
+  useEffect(() => {
+    const apply = (progress: number) => {
+      if (progressBarRef.current) progressBarRef.current.style.width = `${progress * 100}%`
+    }
+    apply(useAppStore.getState().scrollProgress)
+    return useAppStore.subscribe((state, prev) => {
+      if (state.scrollProgress !== prev.scrollProgress) apply(state.scrollProgress)
+    })
+  }, [isLoading])
+
+  if (isLoading) return null
 
   const go = (id: ContentSectionId) => {
     setMenuOpen(false)
@@ -194,11 +209,11 @@ export default function Nav() {
 
       <div className="relative h-px w-full bg-white/5">
         <div
+          ref={progressBarRef}
           className="absolute inset-y-0 left-0 bg-accent-cyan"
           style={{
-            width: `${scrollProgress * 100}%`,
+            width: `${useAppStore.getState().scrollProgress * 100}%`,
             boxShadow: '0 0 8px 1px var(--accent-cyan)',
-            transition: 'width 120ms linear',
           }}
         />
       </div>

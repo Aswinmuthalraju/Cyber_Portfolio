@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { FarStarfield, MidStarfield, NearStarfield } from './Starfield'
 import Nebula from './Nebula'
 import type { NebulaProps } from './Nebula'
@@ -12,7 +11,6 @@ type NebulaConfig = Omit<NebulaProps, 'qualityTier' | 'reducedMotion'>
 
 interface GalaxyProps {
   qualityTier: QualityTier
-  scrollProgress?: number
   reducedMotion?: boolean
   nebulaConfigs?: NebulaConfig[]
 }
@@ -80,21 +78,14 @@ const DEFAULT_NEBULAE: NebulaConfig[] = [
   },
 ]
 
-export default function Galaxy({
-  qualityTier,
-  scrollProgress = 0,
-  reducedMotion = false,
-  nebulaConfigs = DEFAULT_NEBULAE,
-}: GalaxyProps) {
+export default function Galaxy({ qualityTier, reducedMotion = false, nebulaConfigs = DEFAULT_NEBULAE }: GalaxyProps) {
   const counts = TIER_COUNTS[qualityTier]
-
-  const parallax = useMemo(() => ({ x: 0, y: -scrollProgress * 12 }), [scrollProgress])
 
   return (
     <group>
       <FarStarfield count={counts.far} reducedMotion={reducedMotion} />
-      <MidStarfield count={counts.mid} parallax={parallax} reducedMotion={reducedMotion} />
-      {counts.near > 0 && <NearStarfield count={counts.near} parallax={parallax} reducedMotion={reducedMotion} />}
+      <MidStarfield count={counts.mid} reducedMotion={reducedMotion} />
+      {counts.near > 0 && <NearStarfield count={counts.near} reducedMotion={reducedMotion} />}
 
       {nebulaConfigs.map((cfg, i) => (
         <Nebula key={i} {...cfg} qualityTier={qualityTier} reducedMotion={reducedMotion} />

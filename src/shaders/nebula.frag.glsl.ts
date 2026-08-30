@@ -1,4 +1,10 @@
 export default /* glsl */ `
+// Overridable via material.defines — medium tier compiles with 4 octaves to cut fragment cost
+// (fbm runs 3x per pixel per plane, so octaves dominate the shader's ALU budget).
+#ifndef FBM_OCTAVES
+#define FBM_OCTAVES 5
+#endif
+
 uniform float uTime;
 uniform vec3 uColorA;
 uniform vec3 uColorB;
@@ -37,7 +43,7 @@ float fbm(vec2 p) {
   float sum = 0.0;
   float amp = 0.5;
   float freq = 1.0;
-  for (int i = 0; i < 5; i++) {
+  for (int i = 0; i < FBM_OCTAVES; i++) {
     sum += amp * simplexNoise(p * freq);
     freq *= 2.0;
     amp *= 0.55;

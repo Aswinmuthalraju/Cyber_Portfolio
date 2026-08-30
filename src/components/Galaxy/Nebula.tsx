@@ -41,6 +41,8 @@ function NebulaPlanes({
   const planeCount = qualityTier === 'high' ? 5 : 3
   const configs = useMemo(() => PLANE_OFFSETS.slice(0, planeCount), [planeCount])
   const materialRefs = useRef<(THREE.ShaderMaterial | null)[]>([])
+  // Compile-time constant, so a tier change must remount the meshes (keyed below) to recompile.
+  const fbmOctaves = qualityTier === 'high' ? 5 : 4
 
   useFrame((_, delta) => {
     if (reducedMotion) return
@@ -53,7 +55,7 @@ function NebulaPlanes({
     <>
       {configs.map((cfg, i) => (
         <mesh
-          key={i}
+          key={`${qualityTier}-${i}`}
           position={[cfg.x * 45, cfg.y * 45, cfg.z * 35]}
           rotation={[0, 0, cfg.rot]}
           scale={cfg.scale * 60}
@@ -67,6 +69,7 @@ function NebulaPlanes({
             transparent
             depthWrite={false}
             blending={THREE.AdditiveBlending}
+            defines={{ FBM_OCTAVES: fbmOctaves }}
             uColorA={colorA}
             uColorB={colorB}
             uColorC={colorC}
