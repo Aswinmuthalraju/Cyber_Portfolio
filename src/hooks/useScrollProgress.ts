@@ -23,17 +23,49 @@ export function scrollToSection(id: SectionId) {
  * section's clip choreography mid-play. */
 const DIRECTION_FLIP_MIN_DELTA_PX = 4
 
+/** Cached section geometry, refreshed on mount/resize/load instead of read fresh on every
+ * scroll tick — section offsets don't change between those events, so re-reading offsetTop
+ * and scrollHeight 60x/sec was a forced-layout cost paid for nothing. */
+interface SectionGeometry {
+  ids: SectionId[]
+  offsets: number[]
+  maxScroll: number
+}
+
+function measureSections(): SectionGeometry {
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-section]'))
+  return {
+    ids: sections.map((el) => (el.dataset.section as SectionId) ?? 'hero'),
+    offsets: sections.map((el) => el.offsetTop),
+    maxScroll: Math.max(0, document.documentElement.scrollHeight - window.innerHeight),
+  }
+}
+
 export function useScrollProgress() {
   const isReducedMotion = useAppStore((s) => s.isReducedMotion)
   const directionAnchorRef = useRef(0)
   const directionRef = useRef<ScrollDirection>('down')
+  const geometryRef = useRef<SectionGeometry>({ ids: [], offsets: [], maxScroll: 0 })
 
   useEffect(() => {
     const setScroll = useAppStore.getState().setScroll
 
+    geometryRef.current = measureSections()
+
+    let remeasureRaf = 0
+    const remeasure = () => {
+      cancelAnimationFrame(remeasureRaf)
+      remeasureRaf = requestAnimationFrame(() => {
+        geometryRef.current = measureSections()
+      })
+    }
+    window.addEventListener('resize', remeasure)
+    window.addEventListener('load', remeasure)
+
     const evaluate = (scroll: number) => {
-      const doc = document.documentElement
-      const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight)
+      const { ids, offsets, maxScroll } = geometryRef.current
+      if (ids.length === 0) return
+
       const globalProgress = maxScroll > 0 ? clamp(scroll / maxScroll, 0, 1) : 0
 
       // Anchor-based hysteresis: direction only flips once scroll has moved at least the
@@ -45,31 +77,25 @@ export function useScrollProgress() {
       }
       const direction = directionRef.current
 
-      const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-section]'))
-      if (sections.length === 0) return
-
       const halfViewport = window.innerHeight / 2
       const viewportCenter = scroll + halfViewport
 
       let currentIndex = 0
-      for (let i = 0; i < sections.length; i++) {
-        if (sections[i].offsetTop <= viewportCenter) {
+      for (let i = 0; i < offsets.length; i++) {
+        if (offsets[i] <= viewportCenter) {
           currentIndex = i
         }
       }
 
-      const current = sections[currentIndex]
-      const id = (current.dataset.section as SectionId) ?? 'hero'
+      const id = ids[currentIndex]
 
       // Calculate progress smoothly across each section's active scroll span.
       // - Hero starts at scroll = 0
       // - Subsequent sections start when their top crosses viewportCenter
       // - Sections end when the next section starts, with the final section ending at maxScroll
-      const scrollStart = currentIndex === 0 ? 0 : Math.max(0, current.offsetTop - halfViewport)
-      const isLast = currentIndex === sections.length - 1
-      const scrollEnd = isLast
-        ? maxScroll
-        : Math.max(scrollStart + 1, sections[currentIndex + 1].offsetTop - halfViewport)
+      const scrollStart = currentIndex === 0 ? 0 : Math.max(0, offsets[currentIndex] - halfViewport)
+      const isLast = currentIndex === offsets.length - 1
+      const scrollEnd = isLast ? maxScroll : Math.max(scrollStart + 1, offsets[currentIndex + 1] - halfViewport)
 
       const span = scrollEnd - scrollStart
       const sectionProgress = span > 0 ? clamp((scroll - scrollStart) / span, 0, 1) : 0
@@ -78,10 +104,20 @@ export function useScrollProgress() {
     }
 
     if (isReducedMotion) {
-      const onNativeScroll = () => evaluate(window.scrollY)
+      let scrollRaf = 0
+      const onNativeScroll = () => {
+        cancelAnimationFrame(scrollRaf)
+        scrollRaf = requestAnimationFrame(() => evaluate(window.scrollY))
+      }
       window.addEventListener('scroll', onNativeScroll, { passive: true })
       evaluate(window.scrollY)
-      return () => window.removeEventListener('scroll', onNativeScroll)
+      return () => {
+        window.removeEventListener('resize', remeasure)
+        window.removeEventListener('load', remeasure)
+        window.removeEventListener('scroll', onNativeScroll)
+        cancelAnimationFrame(remeasureRaf)
+        cancelAnimationFrame(scrollRaf)
+      }
     }
 
     const lenis = new Lenis({ lerp: 0.075, duration: 1.2, smoothWheel: true })
@@ -98,6 +134,9 @@ export function useScrollProgress() {
     evaluate(window.scrollY)
 
     return () => {
+      window.removeEventListener('resize', remeasure)
+      window.removeEventListener('load', remeasure)
+      cancelAnimationFrame(remeasureRaf)
       cancelAnimationFrame(raf)
       lenis.destroy()
       lenisInstance = null
