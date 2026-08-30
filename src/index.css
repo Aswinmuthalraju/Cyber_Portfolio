@@ -64,6 +64,32 @@ h3 {
   outline-offset: 3px;
 }
 
+/* Shared glassmorphic panel treatment: project cards, achievement cards, skill groups,
+ * timeline entries. Pair with .glass-panel-hover for the lift + glow affordance on
+ * pointer-interactive cards. */
+.glass-panel {
+  position: relative;
+  border-radius: 1rem;
+  border: 1px solid rgb(255 255 255 / 10%);
+  background: rgb(255 255 255 / 3%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    transform 0.35s var(--ease-cyber),
+    border-color 0.35s ease,
+    background 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.glass-panel-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgb(63 216 255 / 30%);
+  background: rgb(255 255 255 / 5%);
+  box-shadow:
+    0 14px 40px -14px rgb(5 6 17 / 85%),
+    0 0 28px -8px rgb(63 216 255 / 30%);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

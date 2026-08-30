@@ -13,6 +13,8 @@ export interface Profile {
   name: string;
   roleLine: string;
   secondaryIdentity: string;
+  /** Availability status shown in the Open-to-Work indicator (nav, hero, contact). */
+  availability: string;
   location: string;
   email: string;
   phone: string;
@@ -26,6 +28,7 @@ export const profile: Profile = {
   name: 'Aswin Muthalraju',
   roleLine: 'Frontend Developer / UI-UX Developer',
   secondaryIdentity: 'Full-stack + AI/agent builder',
+  availability: 'Open to work',
   location: 'Chennai, Tamil Nadu, India',
   email: 'aswinmuthalraju27@gmail.com',
   phone: '+91 90900 22727',

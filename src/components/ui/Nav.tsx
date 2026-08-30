@@ -1,6 +1,8 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useAppStore } from '@/store/useAppStore'
 import { SECTION_ORDER, type ContentSectionId } from '@/animations/cyberPath'
 import { scrollToSection } from '@/hooks/useScrollProgress'
+import OpenToWork from './OpenToWork'
 
 const LABELS: Record<ContentSectionId, string> = {
   hero: 'HERO',
@@ -12,76 +14,93 @@ const LABELS: Record<ContentSectionId, string> = {
   contact: 'CONTACT',
 }
 
+/** Spring-ish overshoot for the sliding active indicator. */
+const SPRING_EASE = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
+
 export default function Nav() {
   const currentSection = useAppStore((s) => s.currentSection)
   const scrollProgress = useAppStore((s) => s.scrollProgress)
+  const listRef = useRef<HTMLUListElement>(null)
+  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null)
+
+  // Measure the active link and slide the pill indicator behind it. Re-measured on section
+  // change and on resize (label visibility flips at the lg breakpoint, changing widths).
+  useLayoutEffect(() => {
+    const measure = () => {
+      const list = listRef.current
+      if (!list || currentSection === 'loading') return
+      const el = list.querySelector<HTMLElement>(`[data-nav-id="${currentSection}"]`)
+      if (!el) return
+      setIndicator({ left: el.offsetLeft, width: el.offsetWidth })
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [currentSection])
 
   if (currentSection === 'loading') return null
 
-  const scrolled = scrollProgress > 0.01
-
-  const activeIndex = SECTION_ORDER.indexOf(currentSection as ContentSectionId)
-
   return (
-    <nav
-      className={`fixed top-0 left-0 z-50 w-full pointer-events-auto transition-all duration-300 ${
-        scrolled ? 'bg-void/50 backdrop-blur-md' : 'bg-transparent'
-      }`}
-    >
-      <div className="flex items-center justify-between gap-6 px-6 py-4 md:px-16">
-        <span
-          className="font-display text-sm tracking-[0.25em]"
-          style={{ color: 'var(--text-heading)' }}
-        >
-          ASWIN
-        </span>
-
+    <nav className="fixed top-0 left-0 z-50 w-full pointer-events-auto">
+      <div className="flex items-center justify-between gap-4 px-4 py-3 md:px-10">
         <div className="flex items-center gap-4">
-          {/* Persistent HUD-style readout of the active section, separate from the index ticks
-              below — avoids the index pill itself growing/shrinking as its label appends and
-              disappears, which read as an unfinished dev affordance rather than intentional UI. */}
-          <span
-            key={currentSection}
-            className="hidden font-display text-[11px] tracking-[0.3em] uppercase animate-[navReveal_0.35s_var(--ease-cyber)_forwards] sm:inline"
-            style={{ color: 'var(--accent-cyan)', textShadow: '0 0 12px rgb(63 216 255 / 45%)' }}
-          >
-            {String(activeIndex + 1).padStart(2, '0')} — {LABELS[currentSection as ContentSectionId]}
+          <span className="font-display text-sm tracking-[0.25em]" style={{ color: 'var(--text-heading)' }}>
+            ASWIN
           </span>
-
-          <ul className="flex items-center gap-1">
-            {SECTION_ORDER.map((id, i) => {
-              const isActive = id === currentSection
-              return (
-                <li key={id}>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection(id)}
-                    aria-current={isActive ? 'true' : undefined}
-                    aria-label={`Go to ${LABELS[id]} section`}
-                    className="group relative flex h-8 w-8 items-center justify-center"
-                  >
-                    <span
-                      className="font-display text-[10px] tracking-[0.1em] transition-colors duration-300"
-                      style={{ color: isActive ? 'var(--accent-cyan)' : 'var(--text-meta)' }}
-                    >
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <span
-                      className="absolute bottom-1 h-[3px] w-[3px] rounded-full transition-all duration-300 ease-[var(--ease-cyber)] group-hover:opacity-100"
-                      style={{
-                        background: 'var(--accent-cyan)',
-                        opacity: isActive ? 1 : 0,
-                        boxShadow: isActive ? '0 0 6px 1px var(--accent-cyan)' : 'none',
-                        transform: isActive ? 'scale(1.4)' : 'scale(1)',
-                      }}
-                      aria-hidden="true"
-                    />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+          <OpenToWork compact className="hidden md:inline-flex" />
         </div>
+
+        {/* Glassmorphic pill nav with a spring-animated sliding indicator behind the active link. */}
+        <ul
+          ref={listRef}
+          className="relative flex items-center rounded-full border border-white/10 p-1 backdrop-blur-xl"
+          style={{ background: 'rgb(10 13 36 / 55%)' }}
+        >
+          {indicator && (
+            <li
+              className="absolute top-1 bottom-1 rounded-full"
+              style={{
+                left: 0,
+                width: indicator.width,
+                transform: `translateX(${indicator.left}px)`,
+                transition: `transform 0.55s ${SPRING_EASE}, width 0.55s ${SPRING_EASE}`,
+                background: 'rgb(255 255 255 / 8%)',
+                border: '1px solid rgb(63 216 255 / 25%)',
+                boxShadow: '0 0 14px -2px rgb(63 216 255 / 30%) inset, 0 0 12px -4px rgb(63 216 255 / 35%)',
+              }}
+              aria-hidden="true"
+            />
+          )}
+          {SECTION_ORDER.map((id, i) => {
+            const isActive = id === currentSection
+            return (
+              // data-nav-id lives on the li (offsetParent = the ul) — the button's own
+              // offsetLeft would be measured against this li and always read ~0.
+              <li key={id} data-nav-id={id} className="relative">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection(id)}
+                  aria-current={isActive ? 'true' : undefined}
+                  aria-label={`Go to ${LABELS[id]} section`}
+                  className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 sm:px-3"
+                >
+                  <span
+                    className="font-display text-[10px] tracking-[0.1em] transition-colors duration-300"
+                    style={{ color: isActive ? 'var(--accent-cyan)' : 'var(--text-meta)' }}
+                  >
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span
+                    className="hidden font-display text-[10px] tracking-[0.18em] uppercase transition-colors duration-300 lg:inline"
+                    style={{ color: isActive ? 'var(--text-heading)' : 'var(--text-meta)' }}
+                  >
+                    {LABELS[id]}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
       </div>
 
       <div className="relative h-px w-full bg-white/5">
@@ -94,13 +113,6 @@ export default function Nav() {
           }}
         />
       </div>
-
-      <style>{`
-        @keyframes navReveal {
-          from { opacity: 0; transform: translateY(-2px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
     </nav>
   )
 }
