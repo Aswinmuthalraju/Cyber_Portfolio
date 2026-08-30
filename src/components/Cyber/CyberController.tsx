@@ -200,6 +200,10 @@ export default function CyberController() {
             Object.fromEntries(
               Object.entries(actionsRef.current).map(([k, a]) => [k, a ? +a.getEffectiveWeight().toFixed(3) : 0]),
             ),
+          getClipTime: (clip: CyberClip) => {
+            const a = actionsRef.current[clip]
+            return a ? { time: +a.time.toFixed(3), paused: a.paused, duration: +a.getClip().duration.toFixed(3) } : null
+          },
           // On-screen bounding box of the model in CSS pixels — used to verify apparent size
           // per section against the viewport instead of eyeballing screenshots.
           getScreenBounds: () => {
@@ -411,6 +415,20 @@ export default function CyberController() {
       model.scale.setScalar(s)
 
       if (desired !== activeClipRef.current) crossfadeTo(desired)
+
+      // Scroll-bound idle (currently just Experience's SLIDE): once the section has settled
+      // into its idle clip, drive playback time directly from scroll position instead of letting
+      // it autoplay/loop. cfg.idleClip was declared but never consulted before this — SLIDE just
+      // looped like every other clip, and every loop restart snapping back to frame 0 was the
+      // "turning back" glitch. Paused (not playing) so the mixer never advances or fires
+      // 'finished' on its own; scrubbing scroll backward naturally scrubs the clip backward too.
+      if (cfg.scrollBoundIdle && desired === cfg.idleClip && !clickPlayingRef.current) {
+        const scrubAction = actionsRef.current[cfg.idleClip]
+        if (scrubAction) {
+          scrubAction.paused = true
+          scrubAction.time = THREE.MathUtils.clamp(state.sectionProgress, 0, 1) * scrubAction.getClip().duration
+        }
+      }
     }
 
     const hoverBoost = state.interactionState === 'hovered' || dragActiveRef.current ? 1.15 : 1
