@@ -179,7 +179,10 @@ export default function CyberController() {
       if (import.meta.env.DEV) {
         ;(window as unknown as Record<string, unknown>).__cyberDebug = {
           clips: Object.keys(actions),
-          group: groupRef.current,
+          // `group` = the rotated/scaled model group (quaternion checks read this);
+          // `root` = the outer spline-positioned group (position checks read this).
+          group: modelRef.current,
+          root: groupRef.current,
           getActiveClip: () => activeClipRef.current,
           getSequence: () => [...sequenceRef.current],
           getWeights: () =>
