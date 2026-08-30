@@ -13,7 +13,6 @@ type NebulaConfig = Omit<NebulaProps, 'qualityTier' | 'reducedMotion'>
 interface GalaxyProps {
   qualityTier: QualityTier
   scrollProgress?: number
-  pointer?: { x: number; y: number }
   reducedMotion?: boolean
   nebulaConfigs?: NebulaConfig[]
 }
@@ -53,19 +52,12 @@ const DEFAULT_NEBULAE: NebulaConfig[] = [
 export default function Galaxy({
   qualityTier,
   scrollProgress = 0,
-  pointer,
   reducedMotion = false,
   nebulaConfigs = DEFAULT_NEBULAE,
 }: GalaxyProps) {
   const counts = TIER_COUNTS[qualityTier]
 
-  const parallax = useMemo(
-    () => ({
-      x: (pointer?.x ?? 0) * 8,
-      y: (pointer?.y ?? 0) * 8 - scrollProgress * 12,
-    }),
-    [pointer?.x, pointer?.y, scrollProgress],
-  )
+  const parallax = useMemo(() => ({ x: 0, y: -scrollProgress * 12 }), [scrollProgress])
 
   return (
     <group>

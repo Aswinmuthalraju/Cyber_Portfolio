@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import * as THREE from 'three'
 import { Canvas, useThree } from '@react-three/fiber'
 import { useAppStore } from '@/store/useAppStore'
@@ -38,17 +38,6 @@ export default function SceneCanvas() {
   const qualityTier = useAppStore((s) => s.qualityTier)
   const scrollProgress = useAppStore((s) => s.scrollProgress)
   const isReducedMotion = useAppStore((s) => s.isReducedMotion)
-  const pointer = useAppStore((s) => s.pointer)
-  const setPointer = useAppStore((s) => s.setPointer)
-
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      const x = (e.clientX / window.innerWidth) * 2 - 1
-      const y = (e.clientY / window.innerHeight) * 2 - 1
-      setPointer(x, y)
-    },
-    [setPointer],
-  )
 
   const dpr: [number, number] = qualityTier === 'high' ? [1, 2] : qualityTier === 'medium' ? [1, 1.5] : [1, 1.25]
 
@@ -59,7 +48,6 @@ export default function SceneCanvas() {
       // layer, but horizontal swipes/taps on Cyber must reach our pointer handlers instead of
       // being claimed by the browser's scroll-gesture recognizer (which cancels them).
       style={{ touchAction: 'pan-y' }}
-      onPointerMove={isReducedMotion ? undefined : handlePointerMove}
       aria-hidden="true"
     >
       <Canvas
@@ -70,12 +58,7 @@ export default function SceneCanvas() {
         <SceneSetup />
         <Lighting />
         <Suspense fallback={null}>
-          <Galaxy
-            qualityTier={qualityTier}
-            scrollProgress={scrollProgress}
-            pointer={pointer}
-            reducedMotion={isReducedMotion}
-          />
+          <Galaxy qualityTier={qualityTier} scrollProgress={scrollProgress} reducedMotion={isReducedMotion} />
           <CyberController />
         </Suspense>
         <CameraRig />

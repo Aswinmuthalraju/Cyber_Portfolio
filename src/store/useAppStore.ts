@@ -26,7 +26,6 @@ interface AppState {
 
   qualityTier: QualityTier
   isReducedMotion: boolean
-  pointer: { x: number; y: number }
 
   setLoadProgress: (n: number) => void
   setLoaded: (v: boolean) => void
@@ -41,7 +40,6 @@ interface AppState {
   triggerClick: (point: [number, number, number] | null) => void
   setQualityTier: (t: QualityTier) => void
   setReducedMotion: (v: boolean) => void
-  setPointer: (x: number, y: number) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -60,7 +58,6 @@ export const useAppStore = create<AppState>((set) => ({
 
   qualityTier: 'high',
   isReducedMotion: false,
-  pointer: { x: 0, y: 0 },
 
   setLoadProgress: (n) => set({ loadProgress: n }),
   setLoaded: (v) => set({ isLoaded: v }),
@@ -80,5 +77,4 @@ export const useAppStore = create<AppState>((set) => ({
 
   setQualityTier: (t) => set({ qualityTier: t }),
   setReducedMotion: (v) => set({ isReducedMotion: v }),
-  setPointer: (x, y) => set({ pointer: { x, y } }),
 }))

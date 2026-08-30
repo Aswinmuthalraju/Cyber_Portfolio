@@ -15,8 +15,6 @@ const CAM_DAMP = 3.2
  * horizontal mark at typical desktop aspect ratios. */
 const SIDE_LOOK_BIAS = 1.75
 const BIAS_DAMP = 2.5
-const PARALLAX_MAX_YAW = 0.035
-const PARALLAX_MAX_PITCH = 0.02
 const CAMERA_OFFSET_DESKTOP = new THREE.Vector3(-0.6, 1.15, 5.4)
 /** Every section's text runs full-width on narrow viewports (there's no side column to keep
  * Cyber clear of, unlike desktop), so on mobile he's framed further back and looking down at him
@@ -34,7 +32,6 @@ const _lookTarget = new THREE.Vector3()
 
 export default function CameraRig() {
   const { camera, size } = useThree()
-  const dampedPointer = useRef({ x: 0, y: 0 })
   const lookBias = useRef({ x: 0, y: 0 })
   const isMobile = size.width < MOBILE_BREAKPOINT
   const cameraOffset = isMobile ? CAMERA_OFFSET_MOBILE : CAMERA_OFFSET_DESKTOP
@@ -75,13 +72,6 @@ export default function CameraRig() {
     _lookTarget.x += lookBias.current.x
     _lookTarget.y += lookYBias + lookBias.current.y
     camera.lookAt(_lookTarget)
-
-    if (!state.isReducedMotion) {
-      dampedPointer.current.x = THREE.MathUtils.damp(dampedPointer.current.x, state.pointer.x, 4, delta)
-      dampedPointer.current.y = THREE.MathUtils.damp(dampedPointer.current.y, state.pointer.y, 4, delta)
-      camera.rotateY(-dampedPointer.current.x * PARALLAX_MAX_YAW)
-      camera.rotateX(dampedPointer.current.y * PARALLAX_MAX_PITCH)
-    }
   })
 
   return null
