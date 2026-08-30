@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import * as THREE from 'three'
+import { useThree } from '@react-three/fiber'
 import { useGLTF, useAnimations } from '@react-three/drei'
 import type { GLTF } from 'three-stdlib'
 
@@ -16,16 +17,27 @@ interface CyberProps {
 export default function Cyber({ modelPath, onReady }: CyberProps) {
   const { scene, animations } = useGLTF(modelPath) as unknown as CyberGLTF
   const { actions, mixer } = useAnimations(animations, scene)
+  const gl = useThree((s) => s.gl)
 
   useEffect(() => {
+    // GLTFLoader already assigns correct color spaces (sRGB for albedo/emissive); anisotropy
+    // however defaults to 1, which blurs the 2K textures badly at oblique viewing angles.
+    const maxAniso = Math.min(8, gl.capabilities.getMaxAnisotropy())
     scene.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
         obj.castShadow = false
         obj.receiveShadow = false
         obj.frustumCulled = false
+        const mat = obj.material as THREE.MeshStandardMaterial
+        for (const tex of [mat?.map, mat?.emissiveMap, mat?.normalMap, mat?.roughnessMap, mat?.metalnessMap, mat?.aoMap]) {
+          if (tex && tex.anisotropy < maxAniso) {
+            tex.anisotropy = maxAniso
+            tex.needsUpdate = true
+          }
+        }
       }
     })
-  }, [scene])
+  }, [scene, gl])
 
   useEffect(() => {
     onReady(actions, mixer)
