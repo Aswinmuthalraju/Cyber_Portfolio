@@ -69,6 +69,7 @@ const _dragDeltaQuat = new THREE.Quaternion()
 const _settledQuat = new THREE.Quaternion()
   .setFromRotationMatrix(new THREE.Matrix4().lookAt(ZERO, CAMERA_RELATIVE_DIR, UP))
   .multiply(_forwardOffsetQuat)
+const _pointOffsetQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(40))
 
 /** Reused scratch objects for the dev-only screen-bounds measurement below — avoids per-call
  * allocation since it's polled repeatedly from Playwright during sizing QA. */
@@ -428,25 +429,18 @@ export default function CyberController() {
         // the camera for the entire section (the spline runs mostly along -Z, near-parallel to
         // the camera's view axis). Facing the camera like every other section's idle reads far
         // better and isn't in tension with a scroll-scrubbed "sliding down a rail" pose.
-        const isDirectional = desired === 'TRAVEL' || desired === 'FLIP'
+        const isDirectional = desired === 'TRAVEL'
         if (isDirectional && tangent.lengthSq() > 0.0001) {
           _forwardPoint.copy(group.position).add(tangent)
           _lookMatrix.lookAt(group.position, _forwardPoint, UP)
           _targetQuat.setFromRotationMatrix(_lookMatrix).multiply(_forwardOffsetQuat)
         } else {
           _targetQuat.copy(_settledQuat)
+          if (desired === 'POINT') {
+            _targetQuat.multiply(_pointOffsetQuat)
+          }
         }
         model.quaternion.slerp(_targetQuat, 1 - Math.exp(-ROTATION_DAMP * delta))
-      }
-
-      // POINT is non-directional (root always forced to _settledQuat above), so the visible lean
-      // seen in About/Projects is baked into the clip's own spine-bone keyframes, not something
-      // this controller caused — this is a rough corrective counter-rotation, not a real fix
-      // (that's re-keying POINT's spine bone in Blender). The lean is front-back (a forward dive),
-      // not side-to-side, so this corrects on X, not Z — 40deg verified by screenshot as the best
-      // fit among several tested angles/axes; still not a fully upright pose.
-      if (desired === 'POINT') {
-        model.rotateX(THREE.MathUtils.degToRad(40))
       }
 
       const targetScale = scaleForSection(section) * (size.width < MOBILE_BREAKPOINT ? MOBILE_SCALE_FACTOR : 1)

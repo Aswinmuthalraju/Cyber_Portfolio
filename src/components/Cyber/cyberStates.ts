@@ -23,7 +23,7 @@ export const SECTION_CYBER_CONFIG: Record<ContentSectionId, SectionCyberConfig> 
   },
   about: {
     idleClip: 'POINT',
-    forwardArrival: ['FLIP', 'TRAVEL', 'LAND', 'POINT'],
+    forwardArrival: ['TRAVEL', 'LAND', 'POINT'],
     reverseArrival: ['TRAVEL', 'POINT'],
     transitClip: 'TRAVEL',
   },
