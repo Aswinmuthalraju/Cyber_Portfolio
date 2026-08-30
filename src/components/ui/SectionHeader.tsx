@@ -32,9 +32,7 @@ export default function SectionHeader({
   accent = 'var(--accent-cyan)',
 }: SectionHeaderProps) {
   return (
-    <header
-      className={`text-scrim -mx-5 -my-4 px-5 py-4 ${align === 'center' ? 'flex flex-col items-center text-center' : ''}`}
-    >
+    <header className={align === 'center' ? 'flex flex-col items-center text-center' : ''}>
       <SectionBadge
         index={index}
         label={label}

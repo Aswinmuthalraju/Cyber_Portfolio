@@ -29,6 +29,7 @@ body {
   background: var(--void);
   color: var(--text-body);
   font-family: var(--font-body);
+  font-weight: 500;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -52,6 +53,11 @@ h3 {
   font-family: var(--font-display);
   color: var(--text-heading);
   margin: 0;
+}
+
+h1,
+h2 {
+  text-shadow: 0 2px 24px rgb(5 6 17 / 55%);
 }
 
 ::selection {
@@ -88,17 +94,6 @@ h3 {
   box-shadow:
     0 14px 40px -14px rgb(5 6 17 / 85%),
     0 0 28px -8px rgb(63 216 255 / 30%);
-}
-
-/* Soft dark scrim behind text that sits directly on the starfield (section headers, Hero's
- * text column) — keeps contrast reliable when a bright nebula cloud or Cyber's glow drifts
- * behind the copy, instead of depending on the background staying dark at that scroll position.
- * Pair with padding + matching negative margins so the text's optical position doesn't shift. */
-.text-scrim {
-  background: rgb(5 6 17 / 42%);
-  border-radius: 1.25rem;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .sr-only {
