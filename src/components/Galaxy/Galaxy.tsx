@@ -47,6 +47,37 @@ const DEFAULT_NEBULAE: NebulaConfig[] = [
     scale: 270,
     opacity: 0.4,
   },
+  // Magenta/hot-pink pool, placed near the front of the scroll (Hero/About depth) — the two
+  // violet/teal clouds above left the whole background reading as one flat blue wash. Opacity is
+  // much lower than it looks like it should be on paper: additive blending + the scene's Bloom
+  // pass (Effects.tsx) compounds fast on real hardware — verified against actual GPU rendering,
+  // not the low-tier/SwiftShader preview, which underrepresents this badly.
+  {
+    colorA: '#FF3FB0',
+    colorB: '#B0187E',
+    colorC: '#2A0F42',
+    position: [-90, 50, -250],
+    scale: 220,
+    opacity: 0.09,
+  },
+  // Warm orange pool, mid-scroll (Projects/Experience depth).
+  {
+    colorA: '#FF9A4D',
+    colorB: '#C4601E',
+    colorC: '#3D1B0C',
+    position: [120, -60, -370],
+    scale: 240,
+    opacity: 0.09,
+  },
+  // Green/cyan pool, further back (visible toward Skills/Contact depth).
+  {
+    colorA: '#3BFFB0',
+    colorB: '#12A67A',
+    colorC: '#0B2E2A',
+    position: [-90, -50, -480],
+    scale: 250,
+    opacity: 0.09,
+  },
 ]
 
 export default function Galaxy({
