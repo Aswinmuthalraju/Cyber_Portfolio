@@ -3,7 +3,7 @@ import type { ThreeEvent } from '@react-three/fiber'
 
 interface CyberInteractionProps {
   children: ReactNode
-  onCyberPointerDown: (point: [number, number, number], clientX: number) => void
+  onCyberPointerDown: (point: [number, number, number], clientX: number, clientY: number) => void
   onHoverChange: (hovered: boolean) => void
 }
 
@@ -18,7 +18,7 @@ export default function CyberInteraction({ children, onCyberPointerDown, onHover
   const handlePointerDown = useCallback(
     (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation()
-      onCyberPointerDown([e.point.x, e.point.y, e.point.z], e.clientX)
+      onCyberPointerDown([e.point.x, e.point.y, e.point.z], e.clientX, e.clientY)
     },
     [onCyberPointerDown],
   )

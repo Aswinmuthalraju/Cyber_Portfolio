@@ -12,13 +12,15 @@ export interface SectionCyberConfig {
   transitClip: CyberClip
   /** True for sections where the idle clip's playback is itself scroll-bound rather than a static loop (e.g. the Experience slide rail). */
   scrollBoundIdle?: boolean
+  /** Optional Y-axis yaw rotation offset (in radians) when settled in this section (positive = turn toward screen right). */
+  settledYawOffset?: number
 }
 
 export const SECTION_CYBER_CONFIG: Record<ContentSectionId, SectionCyberConfig> = {
   hero: {
     idleClip: 'IDLE_FLOAT',
-    forwardArrival: [],
-    reverseArrival: [],
+    forwardArrival: ['WAVE'],
+    reverseArrival: ['WAVE'],
     transitClip: 'TRAVEL',
   },
   about: {
@@ -26,6 +28,7 @@ export const SECTION_CYBER_CONFIG: Record<ContentSectionId, SectionCyberConfig> 
     forwardArrival: ['TRAVEL', 'LAND', 'POINT'],
     reverseArrival: ['TRAVEL', 'POINT'],
     transitClip: 'TRAVEL',
+    settledYawOffset: 0.8,
   },
   skills: {
     idleClip: 'SIT_IDLE',
@@ -34,28 +37,27 @@ export const SECTION_CYBER_CONFIG: Record<ContentSectionId, SectionCyberConfig> 
     transitClip: 'TRAVEL',
   },
   projects: {
-    idleClip: 'POINT',
-    forwardArrival: ['TRAVEL', 'LAND', 'POINT'],
-    reverseArrival: ['TRAVEL', 'POINT'],
-    transitClip: 'TRAVEL',
+    idleClip: 'WALK',
+    forwardArrival: ['WALK'],
+    reverseArrival: ['WALK'],
+    transitClip: 'WALK',
   },
   experience: {
-    idleClip: 'SLIDE',
+    idleClip: 'Cyber_Experience_Float',
     forwardArrival: ['TRAVEL'],
     reverseArrival: ['TRAVEL'],
     transitClip: 'TRAVEL',
-    scrollBoundIdle: true,
   },
   achievements: {
-    idleClip: 'POWER_POSE',
-    forwardArrival: ['TRAVEL', 'POWER_POSE'],
-    reverseArrival: ['TRAVEL', 'POWER_POSE'],
+    idleClip: 'IDLE_FLOAT',
+    forwardArrival: ['TRAVEL', 'Cyber_Achievement_Flex'],
+    reverseArrival: ['TRAVEL', 'Cyber_Achievement_Flex'],
     transitClip: 'TRAVEL',
   },
   contact: {
     idleClip: 'IDLE_FLOAT',
-    forwardArrival: ['TRAVEL', 'BOW', 'GOODBYE_WAVE'],
-    reverseArrival: ['TRAVEL'],
+    forwardArrival: ['BOW'],
+    reverseArrival: ['GOODBYE_WAVE'],
     transitClip: 'TRAVEL',
   },
 }
@@ -63,5 +65,4 @@ export const SECTION_CYBER_CONFIG: Record<ContentSectionId, SectionCyberConfig> 
 /** Sections whose forward arrival flourish should never be re-played once already seen this session. */
 export const ONE_SHOT_ENTRANCE: Partial<Record<ContentSectionId, boolean>> = {
   about: true,
-  contact: true,
 }

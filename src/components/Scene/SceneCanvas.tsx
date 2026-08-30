@@ -43,12 +43,12 @@ function SceneSetup() {
 function Lighting() {
   return (
     <>
-      <ambientLight intensity={0.55} color="#5a4fae" />
-      <hemisphereLight args={['#8fb4ff', '#0a0d24', 0.6]} />
-      <directionalLight position={[4, 6, 6]} intensity={3.2} color="#c9d8ff" />
-      <directionalLight position={[-5, 2, -3]} intensity={1.1} color="#3fd8ff" />
-      <pointLight position={[1.6, 1.6, 3]} intensity={55} color="#ffffff" distance={16} decay={2} />
-      <pointLight position={[-1, -0.5, -1]} intensity={30} color="#7c5cff" distance={12} decay={2} />
+      <ambientLight intensity={0.5} color="#5a4fae" />
+      <hemisphereLight args={['#8fb4ff', '#0a0d24', 0.55]} />
+      <directionalLight position={[4, 6, 6]} intensity={1.8} color="#c9d8ff" />
+      <directionalLight position={[-5, 2, -3]} intensity={0.9} color="#3fd8ff" />
+      <pointLight position={[1.6, 1.6, 3]} intensity={25} color="#ffffff" distance={16} decay={2} />
+      <pointLight position={[-1, -0.5, -1]} intensity={16} color="#7c5cff" distance={12} decay={2} />
     </>
   )
 }
