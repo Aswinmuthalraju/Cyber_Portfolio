@@ -416,6 +416,16 @@ export default function CyberController() {
         model.quaternion.slerp(_targetQuat, 1 - Math.exp(-ROTATION_DAMP * delta))
       }
 
+      // POINT is non-directional (root always forced to _settledQuat above), so the visible lean
+      // seen in About/Projects is baked into the clip's own spine-bone keyframes, not something
+      // this controller caused — this is a rough corrective counter-rotation, not a real fix
+      // (that's re-keying POINT's spine bone in Blender). The lean is front-back (a forward dive),
+      // not side-to-side, so this corrects on X, not Z — 40deg verified by screenshot as the best
+      // fit among several tested angles/axes; still not a fully upright pose.
+      if (desired === 'POINT') {
+        model.rotateX(THREE.MathUtils.degToRad(40))
+      }
+
       const targetScale = scaleForSection(section) * (size.width < MOBILE_BREAKPOINT ? MOBILE_SCALE_FACTOR : 1)
       const s = THREE.MathUtils.damp(model.scale.x, targetScale, SCALE_DAMP, delta)
       model.scale.setScalar(s)

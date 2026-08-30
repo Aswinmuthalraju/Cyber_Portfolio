@@ -42,7 +42,7 @@ export interface SectionFraming {
 
 export const SECTION_FRAMING: Record<ContentSectionId, SectionFraming> = {
   hero: { side: 'right' },
-  about: { side: 'left', bias: 2.6 },
+  about: { side: 'left', bias: 1.3 },
   skills: { side: 'right' },
   projects: { side: 'right' },
   experience: { side: 'left', bias: 2.7 },
@@ -51,13 +51,13 @@ export const SECTION_FRAMING: Record<ContentSectionId, SectionFraming> = {
 }
 
 export const SECTION_SCALE: Record<ContentSectionId, number> = {
-  hero: 1.05,
-  about: 1.0,
-  skills: 0.95,
-  projects: 0.95,
-  experience: 1.0,
-  achievements: 1.0,
-  contact: 0.6,
+  hero: 1.15,
+  about: 0.8,
+  skills: 0.75,
+  projects: 0.6,
+  experience: 0.65,
+  achievements: 0.7,
+  contact: 1.0,
 }
 
 const curvePoints = SECTION_ORDER.map((id) => new THREE.Vector3(...ANCHOR_POINTS[id]))

@@ -15,16 +15,32 @@ const CAM_DAMP = 3.2
  * horizontal mark at typical desktop aspect ratios. */
 const SIDE_LOOK_BIAS = 1.75
 const BIAS_DAMP = 2.5
-const CAMERA_OFFSET_DESKTOP = new THREE.Vector3(-0.5, 0.96, 4.5)
 /** Every section's text runs full-width on narrow viewports (there's no side column to keep
  * Cyber clear of, unlike desktop), so on mobile he's framed further back and looking down at him
  * from higher up, which pushes his on-screen silhouette toward the top of the viewport and keeps
  * the vertically-centered text below the fold clear of him — verified by rendered screenshot,
  * not assumed (see project_cyber_portfolio_gotchas memory). */
 const CAMERA_OFFSET_MOBILE = new THREE.Vector3(0, 2.7, 8.0)
-const LOOK_Y_BIAS_DESKTOP = 0.3
 const LOOK_Y_BIAS_MOBILE = -1.9
 const MOBILE_BREAKPOINT = 768
+
+/**
+ * Desktop per-section camera framing. Root cause of "moving ANCHOR_POINTS doesn't visibly
+ * reposition Cyber": the rig used to hold ONE global desktop offset for every section, so his
+ * on-screen size/position barely changed section to section regardless of anchor X. Each section
+ * now gets its own offset/lookYBias — sign conventions: larger offset.x moves him LEFT on
+ * screen, larger lookYBias moves him DOWN, larger offset.z shrinks/pushes him back. First-pass
+ * values, tuned by eye against real-GPU screenshots.
+ */
+const CAMERA_FRAME_DESKTOP: Record<ContentSectionId, { offset: THREE.Vector3; lookYBias: number }> = {
+  hero: { offset: new THREE.Vector3(0, 0.6, 5.6), lookYBias: 0 },
+  about: { offset: new THREE.Vector3(-0.1, 0.6, 5.3), lookYBias: -0.3 },
+  skills: { offset: new THREE.Vector3(0.9, 1.0, 5.6), lookYBias: -0.9 },
+  projects: { offset: new THREE.Vector3(1.8, 0.9, 5.8), lookYBias: -0.3 },
+  experience: { offset: new THREE.Vector3(-0.6, 0.9, 5.4), lookYBias: 0.1 },
+  achievements: { offset: new THREE.Vector3(0.9, 1.0, 5.6), lookYBias: 0 },
+  contact: { offset: new THREE.Vector3(0, 1.0, 6.2), lookYBias: 0.58 },
+}
 
 const _anchor = new THREE.Vector3()
 const _camTarget = new THREE.Vector3()
@@ -34,22 +50,25 @@ export default function CameraRig() {
   const { camera, size } = useThree()
   const lookBias = useRef({ x: 0, y: 0 })
   const isMobile = size.width < MOBILE_BREAKPOINT
-  const cameraOffset = isMobile ? CAMERA_OFFSET_MOBILE : CAMERA_OFFSET_DESKTOP
-  const lookYBias = isMobile ? LOOK_Y_BIAS_MOBILE : LOOK_Y_BIAS_DESKTOP
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 1 / 30)
     const state = useAppStore.getState()
 
     let anchorPos: THREE.Vector3
+    const section = state.currentSection === 'loading' ? 'hero' : (state.currentSection as ContentSectionId)
     if (state.currentSection === 'loading') {
       anchorPos = _anchor.set(1.6, 0.4, 0)
     } else {
-      const t = sectionToGlobalT(state.currentSection as ContentSectionId, state.sectionProgress)
+      const t = sectionToGlobalT(section, state.sectionProgress)
       anchorPos = sampleCyberPath(t).position
     }
 
-    _camTarget.copy(anchorPos).add(cameraOffset)
+    const frame = isMobile
+      ? { offset: CAMERA_OFFSET_MOBILE, lookYBias: LOOK_Y_BIAS_MOBILE }
+      : CAMERA_FRAME_DESKTOP[section]
+
+    _camTarget.copy(anchorPos).add(frame.offset)
     camera.position.x = THREE.MathUtils.damp(camera.position.x, _camTarget.x, CAM_DAMP, delta)
     camera.position.y = THREE.MathUtils.damp(camera.position.y, _camTarget.y, CAM_DAMP, delta)
     camera.position.z = THREE.MathUtils.damp(camera.position.z, _camTarget.z, CAM_DAMP, delta)
@@ -71,7 +90,7 @@ export default function CameraRig() {
 
     _lookTarget.copy(anchorPos)
     _lookTarget.x += lookBias.current.x
-    _lookTarget.y += lookYBias + lookBias.current.y
+    _lookTarget.y += frame.lookYBias + lookBias.current.y
     camera.lookAt(_lookTarget)
   })
 
