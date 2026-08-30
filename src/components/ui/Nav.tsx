@@ -48,7 +48,7 @@ export default function Nav() {
   // loading gate lifts so the bar node (which only exists post-loading) gets its initial width.
   useEffect(() => {
     const apply = (progress: number) => {
-      if (progressBarRef.current) progressBarRef.current.style.width = `${progress * 100}%`
+      if (progressBarRef.current) progressBarRef.current.style.transform = `scaleX(${progress})`
     }
     apply(useAppStore.getState().scrollProgress)
     return useAppStore.subscribe((state, prev) => {
@@ -82,7 +82,7 @@ export default function Nav() {
         {/* Glassmorphic pill nav with a spring-animated sliding indicator behind the active link. */}
         <ul
           ref={listRef}
-          className="relative hidden items-center rounded-full border border-white/10 p-1 backdrop-blur-xl md:flex"
+          className="relative hidden items-center rounded-full border border-white/10 p-1 backdrop-blur-md md:flex"
           style={{ background: 'rgb(10 13 36 / 55%)' }}
         >
           {indicator && (
@@ -140,7 +140,7 @@ export default function Nav() {
 
           <button
             type="button"
-            className="flex h-9 w-9 flex-col items-center justify-center gap-[5px] rounded-full border border-white/10 backdrop-blur-xl md:hidden"
+            className="flex h-9 w-9 flex-col items-center justify-center gap-[5px] rounded-full border border-white/10 backdrop-blur-md md:hidden"
             style={{ background: 'rgb(10 13 36 / 55%)' }}
             aria-expanded={menuOpen}
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -171,7 +171,7 @@ export default function Nav() {
         aria-hidden={!menuOpen}
       >
         <ul
-          className="mb-3 flex flex-col gap-1 rounded-2xl border border-white/10 p-2 backdrop-blur-xl"
+          className="mb-3 flex flex-col gap-1 rounded-2xl border border-white/10 p-2 backdrop-blur-md"
           style={{ background: 'rgb(10 13 36 / 80%)' }}
         >
           {SECTION_ORDER.map((id, i) => {
@@ -210,9 +210,9 @@ export default function Nav() {
       <div className="relative h-px w-full bg-white/5">
         <div
           ref={progressBarRef}
-          className="absolute inset-y-0 left-0 bg-accent-cyan"
+          className="absolute inset-y-0 left-0 w-full origin-left bg-accent-cyan"
           style={{
-            width: `${useAppStore.getState().scrollProgress * 100}%`,
+            transform: 'scaleX(0)',
             boxShadow: '0 0 8px 1px var(--accent-cyan)',
           }}
         />
