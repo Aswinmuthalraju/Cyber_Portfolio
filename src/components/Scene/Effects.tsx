@@ -9,7 +9,7 @@ export default function Effects({ qualityTier }: EffectsProps) {
   if (qualityTier === 'low') return null
 
   return (
-    <EffectComposer multisampling={qualityTier === 'high' ? 4 : 0}>
+    <EffectComposer multisampling={qualityTier === 'high' ? 2 : 0}>
       <Bloom
         intensity={qualityTier === 'high' ? 0.85 : 0.5}
         luminanceThreshold={0.35}

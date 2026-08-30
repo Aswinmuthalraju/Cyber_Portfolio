@@ -78,7 +78,7 @@ export default function SceneCanvas() {
     )
   }
 
-  const dpr: [number, number] = qualityTier === 'high' ? [1, 2] : qualityTier === 'medium' ? [1, 1.5] : [1, 1.25]
+  const dpr: [number, number] = qualityTier === 'high' ? [1, 1.5] : qualityTier === 'medium' ? [1, 1.5] : [1, 1.25]
 
   return (
     <div
@@ -91,7 +91,9 @@ export default function SceneCanvas() {
     >
       <Canvas
         dpr={dpr}
-        gl={{ antialias: qualityTier !== 'low', powerPreference: 'high-performance' }}
+        // EffectComposer (Effects.tsx) renders to its own MSAA framebuffer, so canvas-level
+        // antialias would be a second, wasted multisample buffer underneath it.
+        gl={{ antialias: false, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping
           gl.toneMappingExposure = 1.3
