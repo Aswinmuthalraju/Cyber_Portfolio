@@ -151,9 +151,29 @@ export default function CyberController() {
     activeClipRef.current = clip
   }, [])
 
+  const cameraRef = useRef(camera)
+  const sizeRef = useRef(size)
+  const onFinishedHandlerRef = useRef<((e: { action: THREE.AnimationAction }) => void) | null>(null)
+
+  useEffect(() => {
+    cameraRef.current = camera
+    sizeRef.current = size
+  }, [camera, size])
+
+  useEffect(() => {
+    return () => {
+      if (mixerRef.current && onFinishedHandlerRef.current) {
+        mixerRef.current.removeEventListener('finished', onFinishedHandlerRef.current)
+      }
+    }
+  }, [])
+
   const handleReady = useCallback(
     (actions: Record<string, THREE.AnimationAction | null>, mixer: THREE.AnimationMixer) => {
       actionsRef.current = actions
+      if (mixerRef.current && onFinishedHandlerRef.current) {
+        mixerRef.current.removeEventListener('finished', onFinishedHandlerRef.current)
+      }
       mixerRef.current = mixer
       activeClipRef.current = null
 
@@ -184,6 +204,7 @@ export default function CyberController() {
           sequenceRef.current = sequenceRef.current.slice(1)
         }
       }
+      onFinishedHandlerRef.current = onFinished
       mixer.addEventListener('finished', onFinished)
 
       // Dev-only introspection for Playwright/console verification of clip state + orientation.
@@ -211,6 +232,8 @@ export default function CyberController() {
             if (!model) return null
             _box.setFromObject(model)
             if (_box.isEmpty()) return null
+            const cam = cameraRef.current
+            const sz = sizeRef.current
             let minX = Infinity
             let maxX = -Infinity
             let minY = Infinity
@@ -221,9 +244,9 @@ export default function CyberController() {
                 i & 2 ? _box.max.y : _box.min.y,
                 i & 4 ? _box.max.z : _box.min.z,
               )
-              _corner.project(camera)
-              const sx = ((_corner.x + 1) / 2) * size.width
-              const sy = ((1 - _corner.y) / 2) * size.height
+              _corner.project(cam)
+              const sx = ((_corner.x + 1) / 2) * sz.width
+              const sy = ((1 - _corner.y) / 2) * sz.height
               minX = Math.min(minX, sx)
               maxX = Math.max(maxX, sx)
               minY = Math.min(minY, sy)
@@ -236,10 +259,10 @@ export default function CyberController() {
               maxY,
               heightPx: maxY - minY,
               widthPx: maxX - minX,
-              heightPct: (maxY - minY) / size.height,
-              widthPct: (maxX - minX) / size.width,
-              viewportW: size.width,
-              viewportH: size.height,
+              heightPct: (maxY - minY) / sz.height,
+              widthPct: (maxX - minX) / sz.width,
+              viewportW: sz.width,
+              viewportH: sz.height,
             }
           },
         }
@@ -449,6 +472,7 @@ export default function CyberController() {
 
     const hoverBoost = state.interactionState === 'hovered' || dragActiveRef.current ? 1.15 : 1
     for (const { mat, base } of emissiveMatsRef.current) {
+      // oxlint-disable-next-line react/immutability
       mat.emissiveIntensity = THREE.MathUtils.damp(mat.emissiveIntensity, base * hoverBoost, 6, delta)
     }
 

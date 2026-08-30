@@ -9,7 +9,10 @@ let lenisInstance: Lenis | null = null
 
 export function scrollToSection(id: SectionId) {
   const el = document.querySelector<HTMLElement>(`[data-section="${id}"]`)
-  if (!el) return
+  if (!el) {
+    console.warn(`[scrollToSection] section element not found for id: "${id}"`)
+    return
+  }
   if (lenisInstance) lenisInstance.scrollTo(el, { duration: 1.4 })
   else el.scrollIntoView({ behavior: 'smooth' })
 }
@@ -30,8 +33,9 @@ export function useScrollProgress() {
 
     const evaluate = (scroll: number) => {
       const doc = document.documentElement
-      const maxScroll = doc.scrollHeight - window.innerHeight
+      const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight)
       const globalProgress = maxScroll > 0 ? clamp(scroll / maxScroll, 0, 1) : 0
+
       // Anchor-based hysteresis: direction only flips once scroll has moved at least the
       // threshold away from where it last changed course, then the anchor follows along.
       const anchorDelta = scroll - directionAnchorRef.current
@@ -43,13 +47,33 @@ export function useScrollProgress() {
 
       const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-section]'))
       if (sections.length === 0) return
-      const viewportCenter = scroll + window.innerHeight / 2
-      let current = sections[0]
-      for (const el of sections) {
-        if (el.offsetTop <= viewportCenter) current = el
+
+      const halfViewport = window.innerHeight / 2
+      const viewportCenter = scroll + halfViewport
+
+      let currentIndex = 0
+      for (let i = 0; i < sections.length; i++) {
+        if (sections[i].offsetTop <= viewportCenter) {
+          currentIndex = i
+        }
       }
-      const id = current.dataset.section as SectionId
-      const sectionProgress = clamp((scroll - current.offsetTop) / current.offsetHeight, 0, 1)
+
+      const current = sections[currentIndex]
+      const id = (current.dataset.section as SectionId) ?? 'hero'
+
+      // Calculate progress smoothly across each section's active scroll span.
+      // - Hero starts at scroll = 0
+      // - Subsequent sections start when their top crosses viewportCenter
+      // - Sections end when the next section starts, with the final section ending at maxScroll
+      const scrollStart = currentIndex === 0 ? 0 : Math.max(0, current.offsetTop - halfViewport)
+      const isLast = currentIndex === sections.length - 1
+      const scrollEnd = isLast
+        ? maxScroll
+        : Math.max(scrollStart + 1, sections[currentIndex + 1].offsetTop - halfViewport)
+
+      const span = scrollEnd - scrollStart
+      const sectionProgress = span > 0 ? clamp((scroll - scrollStart) / span, 0, 1) : 0
+
       setScroll({ scrollProgress: globalProgress, currentSection: id, sectionProgress, direction })
     }
 
@@ -71,7 +95,7 @@ export function useScrollProgress() {
     raf = requestAnimationFrame(loop)
 
     lenis.on('scroll', ({ scroll }: { scroll: number }) => evaluate(scroll))
-    evaluate(0)
+    evaluate(window.scrollY)
 
     return () => {
       cancelAnimationFrame(raf)

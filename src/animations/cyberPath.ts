@@ -44,7 +44,7 @@ export const SECTION_FRAMING: Record<ContentSectionId, SectionFraming> = {
   hero: { side: 'right' },
   about: { side: 'left', bias: 1.3 },
   skills: { side: 'right' },
-  projects: { side: 'right' },
+  projects: { side: 'right', bias: 2.6 },
   experience: { side: 'left', bias: 2.7 },
   achievements: { side: 'right' },
   contact: { side: 'center', lookYAdjust: -1.25 },
@@ -52,8 +52,8 @@ export const SECTION_FRAMING: Record<ContentSectionId, SectionFraming> = {
 
 export const SECTION_SCALE: Record<ContentSectionId, number> = {
   hero: 1.15,
-  about: 0.8,
-  skills: 0.75,
+  about: 0.85,
+  skills: 0.85,
   projects: 0.6,
   experience: 0.65,
   achievements: 0.7,

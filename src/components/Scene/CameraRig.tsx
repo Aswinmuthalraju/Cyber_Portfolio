@@ -34,9 +34,9 @@ const MOBILE_BREAKPOINT = 768
  */
 const CAMERA_FRAME_DESKTOP: Record<ContentSectionId, { offset: THREE.Vector3; lookYBias: number }> = {
   hero: { offset: new THREE.Vector3(0, 0.6, 5.6), lookYBias: 0 },
-  about: { offset: new THREE.Vector3(-0.1, 0.6, 5.3), lookYBias: -0.3 },
-  skills: { offset: new THREE.Vector3(0.9, 1.0, 5.6), lookYBias: -0.9 },
-  projects: { offset: new THREE.Vector3(1.8, 0.9, 5.8), lookYBias: -0.3 },
+  about: { offset: new THREE.Vector3(-0.1, 0.6, 5.3), lookYBias: -0.15 },
+  skills: { offset: new THREE.Vector3(0.9, 1.0, 5.6), lookYBias: -0.15 },
+  projects: { offset: new THREE.Vector3(1.1, 0.9, 5.8), lookYBias: -0.3 },
   experience: { offset: new THREE.Vector3(-0.6, 0.9, 5.4), lookYBias: 0.1 },
   achievements: { offset: new THREE.Vector3(0.9, 1.0, 5.6), lookYBias: 0 },
   contact: { offset: new THREE.Vector3(0, 1.0, 6.2), lookYBias: 0.58 },
@@ -69,6 +69,7 @@ export default function CameraRig() {
       : CAMERA_FRAME_DESKTOP[section]
 
     _camTarget.copy(anchorPos).add(frame.offset)
+    // oxlint-disable-next-line react/immutability
     camera.position.x = THREE.MathUtils.damp(camera.position.x, _camTarget.x, CAM_DAMP, delta)
     camera.position.y = THREE.MathUtils.damp(camera.position.y, _camTarget.y, CAM_DAMP, delta)
     camera.position.z = THREE.MathUtils.damp(camera.position.z, _camTarget.z, CAM_DAMP, delta)
