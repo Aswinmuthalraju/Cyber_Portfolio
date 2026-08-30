@@ -20,7 +20,7 @@ const ANCHOR_POINTS: Record<ContentSectionId, THREE.Vector3Tuple> = {
   projects: [1.2, -0.1, -20],
   experience: [-1.5, -0.6, -28],
   achievements: [1.1, 0.3, -35],
-  contact: [0, 2.1, -42],
+  contact: [0, 0.3, -42],
 }
 
 /**
@@ -57,7 +57,7 @@ export const SECTION_SCALE: Record<ContentSectionId, number> = {
   projects: 0.95,
   experience: 1.0,
   achievements: 1.0,
-  contact: 0.8,
+  contact: 0.6,
 }
 
 const curvePoints = SECTION_ORDER.map((id) => new THREE.Vector3(...ANCHOR_POINTS[id]))

@@ -114,7 +114,7 @@ export default function Contact() {
           }
         />
 
-        <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="mt-10 grid grid-cols-1 gap-5 lg:mt-36 lg:grid-cols-12">
           {/* Methods panel */}
           <div className="glass-panel flex flex-col gap-5 p-6 sm:p-8 lg:col-span-5">
             <OpenToWork className="self-start" />
