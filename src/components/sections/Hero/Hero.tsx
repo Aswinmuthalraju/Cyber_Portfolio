@@ -3,6 +3,8 @@ import { profile } from '@/data/profile'
 import { useAppStore } from '@/store/useAppStore'
 import ScrollIndicator from '@/components/ui/ScrollIndicator'
 import Button from '@/components/ui/Button'
+import SectionBadge from '@/components/ui/SectionBadge'
+import OpenToWork from '@/components/ui/OpenToWork'
 
 export default function Hero() {
   const currentSection = useAppStore((s) => s.currentSection)
@@ -24,12 +26,10 @@ export default function Hero() {
           -none on the section) lets clicks/drags on the empty canvas area around Cyber reach him
           instead of being captured by this section's full-viewport bounding box. */}
       <div className="pointer-events-auto max-w-md lg:max-w-lg">
-        <p
-          className="mb-5 font-display text-xs tracking-[0.35em] uppercase opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_0.1s_forwards]"
-          style={{ color: 'var(--text-meta)' }}
-        >
-          Hello, explorer.
-        </p>
+        <div className="mb-6 flex flex-wrap items-center gap-3 opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_0.1s_forwards]">
+          <SectionBadge index="01" label="Hello, explorer." />
+          <OpenToWork className="md:hidden" />
+        </div>
 
         <h1
           className="text-balance font-display font-bold uppercase leading-[0.94] tracking-[-0.02em] break-words opacity-0 animate-[reveal_0.9s_var(--ease-cyber)_0.3s_forwards]"
@@ -52,8 +52,11 @@ export default function Hero() {
           I build interfaces that feel as considered as the systems behind them.
         </p>
 
-        <div className="mt-10 opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_0.95s_forwards]">
+        <div className="mt-10 flex flex-wrap items-center gap-4 opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_0.95s_forwards]">
           <Button href="#about">Explore My Universe</Button>
+          <Button href={profile.github} variant="secondary" target="_blank" rel="noopener noreferrer">
+            GitHub
+          </Button>
         </div>
       </div>
 

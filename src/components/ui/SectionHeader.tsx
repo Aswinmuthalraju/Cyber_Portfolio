@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import SectionBadge from './SectionBadge'
 
 interface SectionHeaderProps {
   /** Zero-padded section number, e.g. '02'. */
@@ -29,25 +30,7 @@ export default function SectionHeader({
 }: SectionHeaderProps) {
   return (
     <header className={align === 'center' ? 'flex flex-col items-center text-center' : ''}>
-      <p
-        className="inline-flex items-center gap-2.5 self-start rounded-full border border-white/10 px-3.5 py-1.5 backdrop-blur-md"
-        style={{ background: 'rgb(255 255 255 / 4%)', ...(align === 'center' ? { alignSelf: 'center' } : {}) }}
-      >
-        <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
-          <span
-            className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60"
-            style={{ background: 'var(--accent-cyan)' }}
-          />
-          <span className="relative inline-flex h-1.5 w-1.5 rounded-full" style={{ background: 'var(--accent-cyan)' }} />
-        </span>
-        <span className="font-display text-[10px] tracking-[0.3em]" style={{ color: 'var(--accent-cyan)' }}>
-          {index}
-        </span>
-        <span className="h-3 w-px bg-white/15" aria-hidden="true" />
-        <span className="font-display text-[10px] tracking-[0.3em] uppercase" style={{ color: 'var(--text-meta)' }}>
-          {label}
-        </span>
-      </p>
+      <SectionBadge index={index} label={label} className={align === 'center' ? 'self-center' : 'self-start'} />
 
       <h2
         className="mt-6 text-balance font-display font-bold uppercase leading-[0.95] tracking-[-0.02em]"
