@@ -1,5 +1,6 @@
 import { profile } from '@/data/profile'
 import { timeline } from '@/data/timeline'
+import SectionHeader from '@/components/ui/SectionHeader'
 
 const ossomeHacksWin = timeline.find((n) => n.id === 'ossome-hacks-win')
 
@@ -14,19 +15,7 @@ export default function About() {
           text/links clickable while leaving the rest of the viewport (where Cyber roams) free
           to receive drag/click input on the canvas beneath. */}
       <div className="pointer-events-auto max-w-2xl">
-        <p
-          className="mb-4 font-display text-xs tracking-[0.35em] uppercase"
-          style={{ color: 'var(--text-meta)' }}
-        >
-          02 — ABOUT
-        </p>
-
-        <h2
-          className="font-display font-bold uppercase leading-[0.95] tracking-[-0.02em]"
-          style={{ fontSize: 'clamp(2.25rem, 5.5vw, 4.5rem)', color: 'var(--text-heading)' }}
-        >
-          About
-        </h2>
+        <SectionHeader index="02" label="About" title="About" secondary={profile.secondaryIdentity} />
 
         <div className="mt-8 space-y-5">
           {profile.about.paragraphs.map((paragraph, i) => (
@@ -36,8 +25,8 @@ export default function About() {
           ))}
         </div>
 
-        <dl className="mt-14 flex flex-col gap-8 sm:flex-row sm:gap-12">
-          <div>
+        <dl className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="glass-panel glass-panel-hover p-5">
             <dt
               className="font-display text-xs tracking-[0.25em] uppercase"
               style={{ color: 'var(--text-meta)' }}
@@ -51,7 +40,7 @@ export default function About() {
             </dd>
           </div>
 
-          <div>
+          <div className="glass-panel glass-panel-hover p-5">
             <dt
               className="font-display text-xs tracking-[0.25em] uppercase"
               style={{ color: 'var(--text-meta)' }}
@@ -65,7 +54,7 @@ export default function About() {
             </dd>
           </div>
 
-          <div>
+          <div className="glass-panel glass-panel-hover p-5">
             <dt
               className="font-display text-xs tracking-[0.25em] uppercase"
               style={{ color: 'var(--text-meta)' }}
