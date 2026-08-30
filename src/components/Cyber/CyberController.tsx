@@ -44,7 +44,7 @@ const LOOP_CLIP_ADVANCE_MS = 900
 /** Drag-to-orbit tuning: horizontal pixels of drag → radians of yaw, click-vs-drag distance
  * threshold, and how fast released drag momentum decays back to the scroll-driven orientation. */
 const DRAG_YAW_PER_PIXEL = 0.012
-const DRAG_CLICK_THRESHOLD_PX = 6
+const DRAG_CLICK_THRESHOLD_PX = 8
 const INERTIA_DECAY = 3.5
 const INERTIA_STOP_EPS = 0.03
 const MAX_DRAG_ANGULAR_VELOCITY = 14

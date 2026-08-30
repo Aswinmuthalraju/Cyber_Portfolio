@@ -55,6 +55,10 @@ export default function SceneCanvas() {
   return (
     <div
       className="fixed inset-0 z-0 pointer-events-auto"
+      // pan-y (not none): vertical touch scrolling must keep working across this full-viewport
+      // layer, but horizontal swipes/taps on Cyber must reach our pointer handlers instead of
+      // being claimed by the browser's scroll-gesture recognizer (which cancels them).
+      style={{ touchAction: 'pan-y' }}
       onPointerMove={isReducedMotion ? undefined : handlePointerMove}
       aria-hidden="true"
     >
