@@ -154,7 +154,3 @@ export function MidStarfield(props: Omit<StarfieldProps, 'layer'>) {
 export function NearStarfield(props: Omit<StarfieldProps, 'layer'>) {
   return <StarLayer layer="near" {...props} />
 }
-
-export default function Starfield(props: StarfieldProps) {
-  return <StarLayer {...props} />
-}

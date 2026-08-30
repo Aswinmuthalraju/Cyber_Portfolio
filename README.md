@@ -1,32 +1,32 @@
-# React + TypeScript + Vite
+# Aswin Muthalraju — Portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+An interactive galaxy portfolio. A 3D character ("Cyber") travels a spline through a WebGL starfield as you scroll, landing in each section with its own animation choreography — built as a single persistent scene behind normal, accessible page content.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **React 19 + TypeScript + Vite** — app shell and build
+- **Three.js via @react-three/fiber + drei** — persistent background scene (starfields, shader nebulae, Milky Way band, shooting stars, the Cyber character)
+- **Lenis** — smooth scrolling, driving all scene state
+- **Zustand** — app state (scroll progress, section, quality tier)
+- **Tailwind CSS 4** — page content styling
 
-## React Compiler
+## Architecture notes
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- One fixed `<Canvas>` renders behind the DOM content; sections are `pointer-events: none` shells with interactive inner columns, so clicks and drags in the empty space reach Cyber.
+- Scroll state flows through the Zustand store, but fast-changing values (`scrollProgress`, `sectionProgress`) are read via `getState()` inside `useFrame`/transient subscriptions — never reactive React subscriptions — so scrolling causes zero React re-renders.
+- A quality tier (`high`/`medium`/`low`) is detected from the GPU and live FPS, scaling star counts, nebula shader cost, pixel ratio, and which character model loads (`public/models/cyber.glb` vs `cyber-mobile.glb`). Reduced-motion preference swaps Lenis for native scrolling and freezes ambient animation.
+- Character animation clips are authored as Blender Actions and exported per-clip into the GLBs; `CyberController` sequences entrance/idle clips per section.
 
-## Expanding the Oxlint configuration
+## Development
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev       # local dev server
+npm run build     # typecheck + production build
+npm run preview   # serve the production build
+npm run lint      # oxlint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Deployment
+
+Static build (`dist/`), deployed on Vercel. `vercel.json` sets security headers (CSP, frame/content-type/referrer policies).

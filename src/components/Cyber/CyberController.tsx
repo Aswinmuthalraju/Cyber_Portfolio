@@ -116,7 +116,6 @@ export default function CyberController() {
   const dragTotalMovedRef = useRef(0)
   const dragVelocityRef = useRef({ yaw: 0, pitch: 0 })
   const inertiaVelocityRef = useRef({ yaw: 0, pitch: 0 })
-  const lastPointerPointRef = useRef<[number, number, number] | null>(null)
 
   const qualityTier = useAppStore((s) => s.qualityTier)
   const currentSection = useAppStore((s) => s.currentSection)
@@ -348,14 +347,13 @@ export default function CyberController() {
     prevSectionRef.current = section
   }, [currentSection, scrollDirection, crossfadeTo])
 
-  const triggerReaction = useCallback((point: [number, number, number] | null) => {
+  const triggerReaction = useCallback(() => {
     const now = performance.now()
     if (now - lastClickTimeRef.current < CLICK_REACT_DEBOUNCE_MS) return
     lastClickTimeRef.current = now
     currentReactionClipRef.current = REACTION_CLIPS[reactionIndexRef.current % REACTION_CLIPS.length]
     reactionIndexRef.current += 1
     clickPlayingRef.current = true
-    useAppStore.getState().triggerClick(point)
   }, [])
 
   const triggerFlip = useCallback(() => {
@@ -364,7 +362,7 @@ export default function CyberController() {
     crossfadeTo('FLIP')
   }, [crossfadeTo])
 
-  const handleCyberPointerDown = useCallback((point: [number, number, number], clientX: number, clientY: number) => {
+  const handleCyberPointerDown = useCallback((clientX: number, clientY: number) => {
     dragActiveRef.current = true
     dragStartXRef.current = clientX
     dragStartYRef.current = clientY
@@ -375,9 +373,6 @@ export default function CyberController() {
     dragVelocityRef.current = { yaw: 0, pitch: 0 }
     inertiaVelocityRef.current = { yaw: 0, pitch: 0 }
     document.body.style.cursor = 'grabbing'
-    // Stash the down-point so a released click (no meaningful drag distance) still reports
-    // where Cyber was touched, same as the old click-only handler did.
-    lastPointerPointRef.current = point
   }, [])
 
   const handleHoverChange = useCallback((hovered: boolean) => {
@@ -440,10 +435,9 @@ export default function CyberController() {
           if (tapTimerRef.current !== null) {
             window.clearTimeout(tapTimerRef.current)
           }
-          const pt = lastPointerPointRef.current
           tapTimerRef.current = window.setTimeout(() => {
             tapTimerRef.current = null
-            triggerReaction(pt)
+            triggerReaction()
           }, 240)
         }
       } else {
