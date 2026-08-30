@@ -9,9 +9,11 @@
   --accent-green: #49d17d;
   --text: #edebff;
 
+  /* Opacity-based text colors are only as readable as whatever sits behind them — keep body/meta
+   * high enough to survive a nebula glow behind the text, not just the flat void background. */
   --text-heading: rgb(237 235 255 / 100%);
-  --text-body: rgb(237 235 255 / 72%);
-  --text-meta: rgb(237 235 255 / 48%);
+  --text-body: rgb(237 235 255 / 88%);
+  --text-meta: rgb(237 235 255 / 66%);
 
   --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
   --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;

@@ -90,6 +90,17 @@ h3 {
     0 0 28px -8px rgb(63 216 255 / 30%);
 }
 
+/* Soft dark scrim behind text that sits directly on the starfield (section headers, Hero's
+ * text column) — keeps contrast reliable when a bright nebula cloud or Cyber's glow drifts
+ * behind the copy, instead of depending on the background staying dark at that scroll position.
+ * Pair with padding + matching negative margins so the text's optical position doesn't shift. */
+.text-scrim {
+  background: rgb(5 6 17 / 42%);
+  border-radius: 1.25rem;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

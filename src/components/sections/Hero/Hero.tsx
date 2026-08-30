@@ -29,7 +29,7 @@ export default function Hero() {
           Cyber's stage (SECTION_FRAMING.hero = 'right'). pointer-events-auto only on the text
           cell so clicks/drags on the empty area still reach Cyber on the canvas beneath. */}
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 lg:grid-cols-12">
-        <div className="pointer-events-auto lg:col-span-7">
+        <div className="text-scrim pointer-events-auto -mx-5 -my-5 px-5 py-5 lg:col-span-7">
           <div className="flex flex-wrap items-center gap-3 opacity-0 animate-[reveal_0.8s_var(--ease-cyber)_0.1s_forwards]">
             <OpenToWork />
             <SectionBadge index="01" label="Hello, explorer." />
