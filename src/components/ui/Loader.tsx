@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAppStore } from '@/store/useAppStore'
 
 const STEPS = [
@@ -10,6 +10,7 @@ const STEPS = [
 
 const MIN_DISPLAY_MS = 800
 const EXIT_MS = 700
+const FAILSAFE_TIMEOUT_MS = 5000
 
 export default function Loader() {
   const isLoaded = useAppStore((s) => s.isLoaded)
@@ -18,20 +19,34 @@ export default function Loader() {
   const [canHide, setCanHide] = useState(false)
   const [closing, setClosing] = useState(false)
   const [mounted, setMounted] = useState(true)
-  const mountTimeRef = useRef(performance.now())
+
+  // Fail-safe: ensure loader is never permanently stuck if 3D loading stalls or WebGL fails
+  useEffect(() => {
+    const failsafe = setTimeout(() => {
+      const state = useAppStore.getState()
+      if (!state.isLoaded) {
+        console.warn('[Loader] Load timeout reached; forcing dismissal for accessibility.')
+        state.setLoaded(true)
+      }
+    }, FAILSAFE_TIMEOUT_MS)
+    return () => clearTimeout(failsafe)
+  }, [])
 
   useEffect(() => {
-    const elapsed = performance.now() - mountTimeRef.current
-    const remaining = Math.max(0, MIN_DISPLAY_MS - elapsed)
-    const timer = setTimeout(() => setCanHide(true), remaining)
+    const timer = setTimeout(() => setCanHide(true), MIN_DISPLAY_MS)
     return () => clearTimeout(timer)
   }, [])
 
   useEffect(() => {
     if (isLoaded && canHide && !closing) {
-      setClosing(true)
+      const frame = requestAnimationFrame(() => {
+        setClosing(true)
+      })
       const fallback = setTimeout(() => setMounted(false), EXIT_MS + 100)
-      return () => clearTimeout(fallback)
+      return () => {
+        cancelAnimationFrame(frame)
+        clearTimeout(fallback)
+      }
     }
   }, [isLoaded, canHide, closing])
 

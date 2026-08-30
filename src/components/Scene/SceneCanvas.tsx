@@ -1,18 +1,37 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import * as THREE from 'three'
-import { Canvas, useThree } from '@react-three/fiber'
+import { Canvas } from '@react-three/fiber'
+import { useProgress } from '@react-three/drei'
 import { useAppStore } from '@/store/useAppStore'
 import Galaxy from '@/components/Galaxy/Galaxy'
 import CyberController from '@/components/Cyber/CyberController'
 import CameraRig from './CameraRig'
 import Effects from './Effects'
 
-function SceneSetup() {
-  const { gl } = useThree()
+function isWebGLSupported(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const canvas = document.createElement('canvas')
+    return !!(window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')))
+  } catch {
+    return false
+  }
+}
+
+function LoadProgressBridge() {
+  const { progress, active } = useProgress()
+  const setLoadProgress = useAppStore((s) => s.setLoadProgress)
+  const setLoaded = useAppStore((s) => s.setLoaded)
+
   useEffect(() => {
-    gl.toneMapping = THREE.ACESFilmicToneMapping
-    gl.toneMappingExposure = 1.3
-  }, [gl])
+    setLoadProgress(progress / 100)
+    if (!active && progress >= 100) setLoaded(true)
+  }, [progress, active, setLoadProgress, setLoaded])
+
+  return null
+}
+
+function SceneSetup() {
   return (
     <>
       <color attach="background" args={['#050611']} />
@@ -38,6 +57,27 @@ export default function SceneCanvas() {
   const qualityTier = useAppStore((s) => s.qualityTier)
   const scrollProgress = useAppStore((s) => s.scrollProgress)
   const isReducedMotion = useAppStore((s) => s.isReducedMotion)
+  const [webGLAvailable] = useState(isWebGLSupported)
+
+  useEffect(() => {
+    if (!webGLAvailable) {
+      console.warn('[SceneCanvas] WebGL not supported on this client. Activating 2D cosmic view.')
+      useAppStore.getState().setLoaded(true)
+    }
+  }, [webGLAvailable])
+
+  if (!webGLAvailable) {
+    return (
+      <div
+        className="fixed inset-0 z-0 pointer-events-none"
+        aria-hidden="true"
+        style={{
+          background:
+            'radial-gradient(ellipse 80% 60% at 70% 30%, rgba(63, 216, 255, 0.08), transparent 60%), radial-gradient(ellipse 60% 50% at 20% 70%, rgba(124, 92, 255, 0.08), transparent 60%), var(--void)',
+        }}
+      />
+    )
+  }
 
   const dpr: [number, number] = qualityTier === 'high' ? [1, 2] : qualityTier === 'medium' ? [1, 1.5] : [1, 1.25]
 
@@ -53,8 +93,13 @@ export default function SceneCanvas() {
       <Canvas
         dpr={dpr}
         gl={{ antialias: qualityTier !== 'low', powerPreference: 'high-performance' }}
+        onCreated={({ gl }) => {
+          gl.toneMapping = THREE.ACESFilmicToneMapping
+          gl.toneMappingExposure = 1.3
+        }}
         camera={{ fov: 48, near: 0.1, far: 700, position: [1, 1.5, 5.4] }}
       >
+        <LoadProgressBridge />
         <SceneSetup />
         <Lighting />
         <Suspense fallback={null}>
