@@ -1,5 +1,6 @@
 import type { Project } from '@/data/projects'
 import { projects } from '@/data/projects'
+import SectionHeader from '@/components/ui/SectionHeader'
 
 function ProjectLink({ link }: { link: string }) {
   if (link.startsWith('http')) {
@@ -30,7 +31,7 @@ function ProjectCard({ project }: { project: Project }) {
   const accent = `var(${project.hue})`
 
   return (
-    <article className="border-t border-white/10 py-14 first:border-t-0 first:pt-0">
+    <article className="glass-panel glass-panel-hover p-6 md:p-8">
       <p
         className="font-display text-xs tracking-[0.3em] uppercase"
         style={{ color: accent }}
@@ -140,21 +141,9 @@ export default function Projects() {
       className="relative flex min-h-screen w-full flex-col justify-start px-6 pt-40 pb-16 pointer-events-none md:justify-center md:py-24 md:px-16"
     >
       <div className="pointer-events-auto max-w-3xl">
-        <p
-          className="mb-4 font-display text-xs tracking-[0.35em] uppercase"
-          style={{ color: 'var(--text-meta)' }}
-        >
-          04 — PROJECTS
-        </p>
+        <SectionHeader index="04" label="Projects" title="Projects" />
 
-        <h2
-          className="font-display font-bold uppercase leading-[0.95] tracking-[-0.02em]"
-          style={{ fontSize: 'clamp(2.25rem, 5.5vw, 4.5rem)', color: 'var(--text-heading)' }}
-        >
-          Projects
-        </h2>
-
-        <div className="mt-4">
+        <div className="mt-10 flex flex-col gap-6">
           {projects.map((project) => (
             <ProjectCard key={project.id} project={project} />
           ))}
