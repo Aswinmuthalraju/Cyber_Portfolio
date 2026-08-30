@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { Billboard } from '@react-three/drei'
 import './materials'
 
 export interface NebulaProps {
@@ -42,13 +41,21 @@ function NebulaPlanes({
   const planeCount = qualityTier === 'high' ? 5 : 3
   const configs = useMemo(() => PLANE_OFFSETS.slice(0, planeCount), [planeCount])
   const materialRefs = useRef<(THREE.ShaderMaterial | null)[]>([])
+  const billboardRefs = useRef<(THREE.Group | null)[]>([])
   // Compile-time constant, so a tier change must remount the meshes (keyed below) to recompile.
   const fbmOctaves = qualityTier === 'high' ? 5 : 4
 
-  useFrame((_, delta) => {
-    if (reducedMotion) return
-    for (const mat of materialRefs.current) {
-      if (mat) mat.uniforms.uTime.value += delta
+  useFrame(({ camera }, delta) => {
+    if (!reducedMotion) {
+      for (const mat of materialRefs.current) {
+        if (mat) mat.uniforms.uTime.value += delta
+      }
+    }
+    // Manual billboarding instead of drei's <Billboard>: that component clones a THREE.Euler
+    // every frame per instance (25 planes = 1500 allocations/sec of pure GC pressure, since
+    // this scene never locks an axis). Copying the camera quaternion directly is allocation-free.
+    for (const group of billboardRefs.current) {
+      if (group) group.quaternion.copy(camera.quaternion)
     }
   })
 
@@ -59,7 +66,13 @@ function NebulaPlanes({
           camera every frame removes that case; each plane keeps its z-rot as in-plane roll for
           variety. */}
       {configs.map((cfg, i) => (
-        <Billboard key={`${qualityTier}-${i}`} position={[cfg.x * 45, cfg.y * 45, cfg.z * 35]}>
+        <group
+          key={`${qualityTier}-${i}`}
+          ref={(el) => {
+            billboardRefs.current[i] = el
+          }}
+          position={[cfg.x * 45, cfg.y * 45, cfg.z * 35]}
+        >
           <mesh rotation={[0, 0, cfg.rot]} scale={cfg.scale * 60} frustumCulled={false}>
             <planeGeometry args={[1, 1, 1, 1]} />
             <nebulaMaterialImpl
@@ -77,7 +90,7 @@ function NebulaPlanes({
               uSeed={i * 3.7}
             />
           </mesh>
-        </Billboard>
+        </group>
       ))}
     </>
   )
@@ -105,10 +118,23 @@ function NebulaStatic({ colorA, colorB, opacity }: Required<Pick<NebulaProps, 'c
   const texture = useMemo(() => createRadialTexture([colorA, colorB]), [colorA, colorB])
   useEffect(() => () => texture.dispose(), [texture])
 
+  const billboardRefs = useRef<(THREE.Group | null)[]>([])
+  useFrame(({ camera }) => {
+    for (const group of billboardRefs.current) {
+      if (group) group.quaternion.copy(camera.quaternion)
+    }
+  })
+
   return (
     <>
-      {/* Billboarded for the same edge-on silhouette reason as NebulaPlanes. */}
-      <Billboard position={[10, 8, -20]}>
+      {/* Billboarded for the same edge-on silhouette reason as NebulaPlanes — manual quaternion
+          copy instead of drei's <Billboard>, see NebulaPlanes' useFrame for why. */}
+      <group
+        ref={(el) => {
+          billboardRefs.current[0] = el
+        }}
+        position={[10, 8, -20]}
+      >
         <mesh rotation={[0, 0, 0.2]} scale={75} frustumCulled={false}>
           <planeGeometry args={[1, 1]} />
           <meshBasicMaterial
@@ -119,8 +145,13 @@ function NebulaStatic({ colorA, colorB, opacity }: Required<Pick<NebulaProps, 'c
             opacity={opacity}
           />
         </mesh>
-      </Billboard>
-      <Billboard position={[-18, -10, 15]}>
+      </group>
+      <group
+        ref={(el) => {
+          billboardRefs.current[1] = el
+        }}
+        position={[-18, -10, 15]}
+      >
         <mesh rotation={[0, 0, -0.4]} scale={58} frustumCulled={false}>
           <planeGeometry args={[1, 1]} />
           <meshBasicMaterial
@@ -131,7 +162,7 @@ function NebulaStatic({ colorA, colorB, opacity }: Required<Pick<NebulaProps, 'c
             opacity={opacity * 0.8}
           />
         </mesh>
-      </Billboard>
+      </group>
     </>
   )
 }
