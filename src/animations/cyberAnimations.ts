@@ -35,7 +35,7 @@ export const CLIP_CONFIG: Record<CyberClip, ClipConfig> = {
   SIT_IDLE: { loop: true, fadeDuration: 0.4 },
   SLIDE: { loop: true, fadeDuration: 0.3 },
   SLIDE_RECOVER: { loop: false, fadeDuration: 0.25, settleTo: 'SLIDE' },
-  POWER_POSE: { loop: false, fadeDuration: 0.35 },
+  POWER_POSE: { loop: true, fadeDuration: 0.35 },
   BOW: { loop: false, fadeDuration: 0.35 },
   GOODBYE_WAVE: { loop: false, fadeDuration: 0.35, settleTo: 'IDLE_FLOAT' },
   CLICK_REACT: { loop: false, fadeDuration: 0.15 },

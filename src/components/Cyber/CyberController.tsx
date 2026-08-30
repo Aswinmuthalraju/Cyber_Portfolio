@@ -55,7 +55,7 @@ const INERTIA_STOP_EPS = 0.03
 const MAX_DRAG_ANGULAR_VELOCITY = 14
 
 /** Expressive clips clicking Cyber cycles through, independent of scroll/section state. */
-const REACTION_CLIPS: CyberClip[] = ['CLICK_REACT', 'WAVE', 'POWER_POSE', 'BOW']
+const REACTION_CLIPS: CyberClip[] = ['CLICK_REACT', 'WAVE', 'BOW']
 
 const UP = new THREE.Vector3(0, 1, 0)
 const ZERO = new THREE.Vector3(0, 0, 0)
@@ -69,7 +69,6 @@ const _dragDeltaQuat = new THREE.Quaternion()
 const _settledQuat = new THREE.Quaternion()
   .setFromRotationMatrix(new THREE.Matrix4().lookAt(ZERO, CAMERA_RELATIVE_DIR, UP))
   .multiply(_forwardOffsetQuat)
-const _pointOffsetQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(40))
 
 /** Reused scratch objects for the dev-only screen-bounds measurement below — avoids per-call
  * allocation since it's polled repeatedly from Playwright during sizing QA. */
@@ -436,9 +435,6 @@ export default function CyberController() {
           _targetQuat.setFromRotationMatrix(_lookMatrix).multiply(_forwardOffsetQuat)
         } else {
           _targetQuat.copy(_settledQuat)
-          if (desired === 'POINT') {
-            _targetQuat.multiply(_pointOffsetQuat)
-          }
         }
         model.quaternion.slerp(_targetQuat, 1 - Math.exp(-ROTATION_DAMP * delta))
       }
