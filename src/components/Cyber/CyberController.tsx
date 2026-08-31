@@ -20,7 +20,7 @@ const SCALE_DAMP = 5
  * sits below Cyber, not beside him) and no side-column clearance to absorb the desktop sizing
  * pass's larger SECTION_SCALE values, so it needs its own, smaller multiplier. */
 const MOBILE_BREAKPOINT = 1024
-const MOBILE_SCALE_FACTOR = 0.72
+const MOBILE_SCALE_FACTOR = 0.95
 /**
  * Maps the model's authored front axis onto three.js's lookAt convention (local -Z = forward).
  * Verified empirically against the real exported GLB via rendered screenshots — see
@@ -143,7 +143,8 @@ export default function CyberController() {
     const cfg = CLIP_CONFIG[clip]
 
     next.reset()
-    next.setLoop(cfg.loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity)
+    const reps = cfg.repetitions ?? (cfg.loop ? Infinity : 1)
+    next.setLoop(cfg.loop || reps > 1 ? THREE.LoopRepeat : THREE.LoopOnce, reps)
     next.clampWhenFinished = !cfg.loop
     next.fadeIn(cfg.fadeDuration)
     next.play()

@@ -25,6 +25,8 @@ export type CyberClip = (typeof CYBER_CLIPS)[number]
 interface ClipConfig {
   loop: boolean
   fadeDuration: number
+  /** Number of times to play before finishing (defaults to 1 for non-loop, Infinity for loop). */
+  repetitions?: number
 }
 
 export const CLIP_CONFIG: Record<CyberClip, ClipConfig> = {
@@ -44,7 +46,7 @@ export const CLIP_CONFIG: Record<CyberClip, ClipConfig> = {
   GOODBYE_WAVE: { loop: false, fadeDuration: 0.35 },
   CLICK_REACT: { loop: false, fadeDuration: 0.15 },
   Cyber_Experience_Float: { loop: true, fadeDuration: 0.45 },
-  Cyber_Achievement_Flex: { loop: false, fadeDuration: 0.35 },
+  Cyber_Achievement_Flex: { loop: false, fadeDuration: 0.35, repetitions: 2 },
 }
 
 export const DEFAULT_FADE_DURATION = 0.35

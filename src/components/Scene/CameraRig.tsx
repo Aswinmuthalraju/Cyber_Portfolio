@@ -20,8 +20,8 @@ const BIAS_DAMP = 2.5
  * from higher up, which pushes his on-screen silhouette toward the top of the viewport and keeps
  * the vertically-centered text below the fold clear of him — verified by rendered screenshot,
  * not assumed (see project_cyber_portfolio_gotchas memory). */
-const CAMERA_OFFSET_MOBILE = new THREE.Vector3(0, 2.7, 8.0)
-const LOOK_Y_BIAS_MOBILE = -1.5
+const CAMERA_OFFSET_MOBILE = new THREE.Vector3(0, 1.15, 5.4)
+const LOOK_Y_BIAS_MOBILE = 1.15
 const MOBILE_BREAKPOINT = 1024
 
 /**
