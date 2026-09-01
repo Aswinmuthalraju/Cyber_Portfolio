@@ -21,7 +21,7 @@ const BIAS_DAMP = 2.5
  * the vertically-centered text below the fold clear of him — verified by rendered screenshot,
  * not assumed (see project_cyber_portfolio_gotchas memory). */
 const CAMERA_OFFSET_MOBILE = new THREE.Vector3(0, 1.15, 5.4)
-const LOOK_Y_BIAS_MOBILE = 1.15
+const LOOK_Y_BIAS_MOBILE = 1.41
 const MOBILE_BREAKPOINT = 1024
 
 /**
@@ -33,13 +33,13 @@ const MOBILE_BREAKPOINT = 1024
  * values, tuned by eye against real-GPU screenshots.
  */
 const CAMERA_FRAME_DESKTOP: Record<ContentSectionId, { offset: THREE.Vector3; lookYBias: number }> = {
-  hero: { offset: new THREE.Vector3(0, 0.6, 5.2), lookYBias: 1.18 },
-  about: { offset: new THREE.Vector3(0.1, 0.6, 5.2), lookYBias: 1.11 },
-  skills: { offset: new THREE.Vector3(-0.15, 0.8, 5.2), lookYBias: 1.01 },
-  projects: { offset: new THREE.Vector3(0.1, 0.7, 5.2), lookYBias: 0.91 },
-  experience: { offset: new THREE.Vector3(-0.6, 0.7, 5.0), lookYBias: 1.0 },
-  achievements: { offset: new THREE.Vector3(-0.15, 0.7, 5.2), lookYBias: 0.94 },
-  contact: { offset: new THREE.Vector3(0, 0.85, 5.3), lookYBias: 1.0 },
+  hero: { offset: new THREE.Vector3(0, 0.6, 5.2), lookYBias: 1.44 },
+  about: { offset: new THREE.Vector3(0.1, 0.6, 5.2), lookYBias: 1.37 },
+  skills: { offset: new THREE.Vector3(-0.15, 0.8, 5.2), lookYBias: 1.27 },
+  projects: { offset: new THREE.Vector3(0.1, 0.7, 5.2), lookYBias: 1.17 },
+  experience: { offset: new THREE.Vector3(-0.6, 0.7, 5.0), lookYBias: 1.26 },
+  achievements: { offset: new THREE.Vector3(-0.15, 0.7, 5.2), lookYBias: 1.2 },
+  contact: { offset: new THREE.Vector3(0, 0.85, 5.3), lookYBias: 1.26 },
 }
 
 const _anchor = new THREE.Vector3()

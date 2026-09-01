@@ -46,4 +46,8 @@ export default function Cyber({ modelPath, onReady }: CyberProps) {
   return <primitive object={scene} />
 }
 
+// Self-hosted decoder: the default drei path (gstatic.com) is blocked in prod by our
+// CSP's connect-src 'self', so DRACO-compressed GLBs silently fail to load on Vercel
+// while still working in local dev (no CSP enforced there).
+useGLTF.setDecoderPath('/draco/')
 useGLTF.preload('/models/cyber.glb')
