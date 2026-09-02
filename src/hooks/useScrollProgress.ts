@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import Lenis from 'lenis'
 import { useAppStore, type ScrollDirection } from '@/store/useAppStore'
-import type { SectionId } from '@/animations/cyberPath'
+import type { SectionId } from '@/animations/sections'
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 

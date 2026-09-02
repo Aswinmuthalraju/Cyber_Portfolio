@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useAppStore } from '@/store/useAppStore'
+import { createSeededRng } from './rng'
 import './materials'
 
 interface StarfieldProps {
@@ -20,6 +21,10 @@ interface LayerConfig {
   color: string
   driftSpeed: number
   parallaxFactor: number
+  /** Ceiling on this layer's sprite size, in CSS px. */
+  maxSize: number
+  /** Distance under which a point of this layer fades out. See stars.vert.glsl.ts. */
+  nearFade: number
 }
 
 const LAYER_CONFIG: Record<StarfieldProps['layer'], LayerConfig> = {
@@ -33,6 +38,8 @@ const LAYER_CONFIG: Record<StarfieldProps['layer'], LayerConfig> = {
     color: '#c7d2ff',
     driftSpeed: 0.0015,
     parallaxFactor: 0,
+    maxSize: 3.5,
+    nearFade: 0,
   },
   mid: {
     radius: 230,
@@ -44,6 +51,8 @@ const LAYER_CONFIG: Record<StarfieldProps['layer'], LayerConfig> = {
     color: '#9fd8ff',
     driftSpeed: 0.005,
     parallaxFactor: 0.5,
+    maxSize: 6,
+    nearFade: 30,
   },
   near: {
     radius: 68,
@@ -55,6 +64,8 @@ const LAYER_CONFIG: Record<StarfieldProps['layer'], LayerConfig> = {
     color: '#eaf2ff',
     driftSpeed: 0.012,
     parallaxFactor: 1.4,
+    maxSize: 11,
+    nearFade: 16,
   },
 }
 
@@ -62,14 +73,6 @@ const LAYER_CONFIG: Record<StarfieldProps['layer'], LayerConfig> = {
  * scroll range. Was previously computed in Galaxy from a reactive scrollProgress prop, which
  * re-rendered the entire canvas tree every scroll tick — now read via getState() per frame. */
 const PARALLAX_TRAVEL_Y = -12
-
-function createSeededRng(seed: number) {
-  let s = seed
-  return () => {
-    s = (s * 9301 + 49297) % 233280
-    return s / 233280
-  }
-}
 
 function useStarAttributes(count: number, cfg: LayerConfig) {
   return useMemo(() => {
@@ -137,6 +140,8 @@ function StarLayer({ layer, count, reducedMotion = false }: StarfieldProps) {
           uOpacity={cfg.opacity}
           uPixelRatio={dpr}
           uSize={cfg.baseSize}
+          uMaxSize={cfg.maxSize}
+          uNearFade={cfg.nearFade}
         />
       </points>
     </group>

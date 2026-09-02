@@ -5,7 +5,10 @@ interface ScrollIndicatorProps {
 export default function ScrollIndicator({ visible }: ScrollIndicatorProps) {
   return (
     <div
-      className="pointer-events-none absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 transition-opacity duration-500"
+      // Wide viewports only. On a narrow or portrait one the hero copy is pushed down into a
+      // full-height stack (see Hero's pt-[30vh]) and this hint lands on top of the stat strip. It
+      // is decorative — a phone user does not need to be told that a page scrolls.
+      className="pointer-events-none absolute bottom-10 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-3 transition-opacity duration-500 wide:flex"
       style={{ opacity: visible ? 1 : 0 }}
       aria-hidden={!visible}
     >

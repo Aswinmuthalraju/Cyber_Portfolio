@@ -1,16 +1,14 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import { preloadSceneAssets } from '@/hooks/useQualityTier'
 import App from './App.tsx'
 
-// Suppress upstream @react-three/fiber internal THREE.Clock deprecation noise
-const originalWarn = console.warn
-console.warn = (...args: unknown[]) => {
-  if (typeof args[0] === 'string' && args[0].includes('THREE.Clock: This module has been deprecated')) {
-    return
-  }
-  originalWarn.apply(console, args)
-}
+// Before React renders anything. The character GLB and the Draco decoder are on nobody's
+// critical rendering path but they gate how long the loader is on screen, and they are
+// independent of the JS that will eventually consume them — so start them now and let them
+// overlap the scene chunk's own download instead of queueing behind it.
+preloadSceneAssets()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -5,6 +5,7 @@ import { useAppStore } from '@/store/useAppStore'
 import {
   sampleCyberPath,
   sectionToGlobalT,
+  isNarrowViewport,
   SECTION_FRAMING,
   type ContentSectionId,
 } from '@/animations/cyberPath'
@@ -20,9 +21,15 @@ const BIAS_DAMP = 2.5
  * from higher up, which pushes his on-screen silhouette toward the top of the viewport and keeps
  * the vertically-centered text below the fold clear of him — verified by rendered screenshot,
  * not assumed (see project_cyber_portfolio_gotchas memory). */
-const CAMERA_OFFSET_MOBILE = new THREE.Vector3(0, 1.15, 5.4)
-const LOOK_Y_BIAS_MOBILE = 1.41
-const MOBILE_BREAKPOINT = 1024
+const CAMERA_OFFSET_MOBILE = new THREE.Vector3(0, 1.15, 6.9)
+/**
+ * Negative on purpose, and by a lot. Raising this bias tilts the camera up, which pushes Cyber
+ * DOWN the frame; a narrow screen needs the opposite, because its copy is centred and full-width
+ * and there is no side column to hide him in. Together with the `pt-[30vh]` band the sections
+ * reserve at this breakpoint, it parks him in the top third with the text starting below him,
+ * rather than rendered straight through the middle of the hero heading.
+ */
+const LOOK_Y_BIAS_MOBILE = -1.3
 
 /**
  * Desktop per-section camera framing. Root cause of "moving ANCHOR_POINTS doesn't visibly
@@ -49,7 +56,7 @@ const _lookTarget = new THREE.Vector3()
 export default function CameraRig() {
   const { camera, size } = useThree()
   const lookBias = useRef({ x: 0, y: 0 })
-  const isMobile = size.width < MOBILE_BREAKPOINT
+  const isMobile = isNarrowViewport(size.width, size.height)
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 1 / 30)

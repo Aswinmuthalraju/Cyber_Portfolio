@@ -81,7 +81,6 @@ export default function ShootingStars({ intervalRange = [12, 25], enabled = true
       ),
     [texture],
   )
-  const materialsRef = useRef(materials)
 
   const slotsRef = useRef<StreakSlot[]>(
     Array.from({ length: MAX_STREAKS }, () => ({
@@ -142,7 +141,8 @@ export default function ShootingStars({ intervalRange = [12, 25], enabled = true
       mesh.position.copy(scratch)
       mesh.quaternion.setFromUnitVectors(X_AXIS, slot.dir)
       mesh.scale.set(slot.trailLength, slot.width, 1)
-      materialsRef.current[i].opacity = alphaCurve(t)
+      // oxlint-disable-next-line react/immutability
+      materials[i].opacity = alphaCurve(t)
     }
   })
 

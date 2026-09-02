@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { SectionId } from '@/animations/cyberPath'
+import type { SectionId } from '@/animations/sections'
 
 export type QualityTier = 'high' | 'medium' | 'low'
 export type ScrollDirection = 'up' | 'down'

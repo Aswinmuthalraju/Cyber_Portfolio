@@ -1,20 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAppStore } from '@/store/useAppStore'
-import { SECTION_ORDER, type ContentSectionId } from '@/animations/cyberPath'
+import { SECTION_ORDER, SECTION_LABELS, type ContentSectionId } from '@/animations/sections'
 import { scrollToSection } from '@/hooks/useScrollProgress'
 import { profile } from '@/data/profile'
 import OpenToWork from './OpenToWork'
 import Button from './Button'
-
-const LABELS: Record<ContentSectionId, string> = {
-  hero: 'HERO',
-  about: 'ABOUT',
-  skills: 'SKILLS',
-  projects: 'PROJECTS',
-  experience: 'EXPERIENCE',
-  achievements: 'ACHIEVEMENTS',
-  contact: 'CONTACT',
-}
 
 /** Spring-ish overshoot for the sliding active indicator. */
 const SPRING_EASE = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
@@ -110,7 +100,7 @@ export default function Nav() {
                   type="button"
                   onClick={() => go(id)}
                   aria-current={isActive ? 'true' : undefined}
-                  aria-label={`Go to ${LABELS[id]} section`}
+                  aria-label={`Go to ${SECTION_LABELS[id]} section`}
                   className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 sm:px-3"
                 >
                   <span
@@ -123,7 +113,7 @@ export default function Nav() {
                     className="hidden font-display text-[10px] tracking-[0.18em] uppercase transition-colors duration-300 xl:inline"
                     style={{ color: isActive ? 'var(--text-heading)' : 'var(--text-meta)' }}
                   >
-                    {LABELS[id]}
+                    {SECTION_LABELS[id]}
                   </span>
                 </button>
               </li>
@@ -195,7 +185,7 @@ export default function Nav() {
                     className="font-display text-xs tracking-[0.18em] uppercase"
                     style={{ color: isActive ? 'var(--text-heading)' : 'var(--text-body)' }}
                   >
-                    {LABELS[id]}
+                    {SECTION_LABELS[id]}
                   </span>
                 </button>
               </li>

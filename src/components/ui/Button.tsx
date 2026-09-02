@@ -1,6 +1,6 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react'
 import { scrollToSection } from '@/hooks/useScrollProgress'
-import type { SectionId } from '@/animations/cyberPath'
+import type { SectionId } from '@/animations/sections'
 
 type Variant = 'primary' | 'secondary' | 'ghost'
 

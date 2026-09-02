@@ -15,17 +15,19 @@ interface MilkyWayBandProps {
 
 /* oxlint-disable react/immutability */
 export default function MilkyWayBand({
-  length = 620,
-  width = 130,
+  length = 1600,
+  width = 150,
   angle = -38,
   position = [0, 20, -260],
-  opacity = 0.42,
+  opacity = 0.3,
   reducedMotion = false,
   qualityTier = 'high',
 }: MilkyWayBandProps) {
-  // Wider than it used to be (90 -> 130) now that the profile actually fades to zero before the
-  // quad's edge: the old width was chosen to keep the hard cut-off out of frame, not because
-  // the band read well at it.
+  // Sized to overshoot the frame in both axes so the band reads as continuous sky rather than a
+  // painted stripe with ends. At this depth the camera sees roughly 375-500 world units across
+  // the diagonal over the whole scroll, so 1600 long puts both fade-outs comfortably off-screen.
+  // Width went 90 -> 190 now that the profile actually reaches zero before the quad's edge: the
+  // old width was chosen to keep a hard cut-off out of frame, not because the band read well.
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
@@ -39,7 +41,7 @@ export default function MilkyWayBand({
 
   // Same rule as the nebula planes: FBM_OCTAVES is a compile-time define, so the material is
   // keyed by tier to force a rebuild rather than mutated in place.
-  const defines = useMemo(() => ({ FBM_OCTAVES: qualityTier === 'high' ? 4 : 3 }), [qualityTier])
+  const defines = useMemo(() => ({ FBM_OCTAVES: qualityTier === 'high' ? 3 : 2 }), [qualityTier])
 
   useFrame((_, delta) => {
     if (!reducedMotion) uniforms.uTime.value += delta

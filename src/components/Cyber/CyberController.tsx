@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useAppStore } from '@/store/useAppStore'
+import { modelPathForTier } from '@/hooks/useQualityTier'
 import {
   sampleCyberPath,
   sectionToGlobalT,
   scaleForSection,
+  isNarrowViewport,
   type ContentSectionId,
 } from '@/animations/cyberPath'
 import { CLIP_CONFIG, CLICK_REACT_DEBOUNCE_MS, type CyberClip } from '@/animations/cyberAnimations'
@@ -16,11 +18,12 @@ import CyberInteraction from './CyberInteraction'
 const POSITION_DAMP = 4.5
 const ROTATION_DAMP = 5
 const SCALE_DAMP = 5
-/** Mirrors CameraRig's mobile breakpoint/framing knob: mobile has far less lateral room (text
- * sits below Cyber, not beside him) and no side-column clearance to absorb the desktop sizing
- * pass's larger SECTION_SCALE values, so it needs its own, smaller multiplier. */
-const MOBILE_BREAKPOINT = 1024
-const MOBILE_SCALE_FACTOR = 0.95
+/** Pairs with CameraRig's narrow framing (see isNarrowViewport): a narrow screen has no side
+ * column to keep clear, so the copy runs full width and Cyber has to sit clear of it ABOVE rather
+ * than beside it. That leaves far less room than the desktop sizing pass assumes, so the
+ * SECTION_SCALE values get scaled down here. 0.95 was barely a reduction at all and left him
+ * rendered straight over the hero heading on a phone. */
+const MOBILE_SCALE_FACTOR = 0.62
 /**
  * Maps the model's authored front axis onto three.js's lookAt convention (local -Z = forward).
  * Verified empirically against the real exported GLB via rendered screenshots — see
@@ -101,6 +104,12 @@ export default function CyberController() {
   const visitedEntranceRef = useRef<Partial<Record<ContentSectionId, true>>>({})
   const prevSectionRef = useRef<ContentSectionId | null>(null)
   const sectionEnterTimeRef = useRef(0)
+  /** An arrival sequence scheduled by SectionCyberConfig.arrivalDelayMs, promoted into
+   * sequenceRef by the frame loop once due. `startedAtMs` is null until the scene is actually
+   * up — see the promotion in useFrame for why the delay can't be anchored at schedule time. */
+  const pendingArrivalRef = useRef<{ sequence: CyberClip[]; delayMs: number; startedAtMs: number | null } | null>(
+    null,
+  )
   const emissiveMatsRef = useRef<{ mat: THREE.MeshStandardMaterial; base: number }[]>([])
 
   // Drag-to-orbit state. dragActiveRef gates the window-level listeners below; the rotation
@@ -122,7 +131,7 @@ export default function CyberController() {
   const scrollDirection = useAppStore((s) => s.scrollDirection)
   const isReducedMotion = useAppStore((s) => s.isReducedMotion)
 
-  const modelPath = qualityTier === 'low' ? '/models/cyber-mobile.glb' : '/models/cyber.glb'
+  const modelPath = modelPathForTier(qualityTier)
 
   useEffect(() => {
     const { position } = sampleCyberPath(0)
@@ -143,6 +152,9 @@ export default function CyberController() {
     const cfg = CLIP_CONFIG[clip]
 
     next.reset()
+    // After reset(), which does not clear it. Must be set every time: these actions are reused
+    // across sections, so a rate left over from a previous clip would persist.
+    next.setEffectiveTimeScale(cfg.timeScale ?? 1)
     const reps = cfg.repetitions ?? (cfg.loop ? Infinity : 1)
     next.setLoop(cfg.loop || reps > 1 ? THREE.LoopRepeat : THREE.LoopOnce, reps)
     next.clampWhenFinished = !cfg.loop
@@ -216,18 +228,27 @@ export default function CyberController() {
       onFinishedHandlerRef.current = onFinished
       mixer.addEventListener('finished', onFinished)
 
+      // Initial clip for whatever section the page opened on. This runs when the GLB finishes
+      // loading, which on a cold load is well AFTER the 'loading' -> 'hero' section change that
+      // normally schedules the arrival — so it has to honour arrivalDelayMs itself rather than
+      // firing the greeting outright. It previously called crossfadeTo('WAVE') directly here,
+      // which stomped the scheduled arrival and made the delay a no-op on first load (measured:
+      // 0ms on load against a correct 2050ms on re-entry) while looking perfectly correct in
+      // the section-change path.
       const sec = useAppStore.getState().currentSection
       const section = (sec === 'loading' ? 'hero' : sec) as ContentSectionId
-      if (section === 'hero') {
-        sequenceRef.current = ['WAVE']
-        crossfadeTo('WAVE')
-      } else if (section === 'contact') {
-        sequenceRef.current = ['BOW']
-        crossfadeTo('BOW')
-      } else {
-        const cfg = SECTION_CYBER_CONFIG[section]
-        sequenceRef.current = [cfg.idleClip]
+      const cfg = SECTION_CYBER_CONFIG[section]
+      const initial: CyberClip[] =
+        section === 'hero' ? ['WAVE'] : section === 'contact' ? ['BOW'] : [cfg.idleClip]
+      const initialDelay = cfg.arrivalDelayMs ?? 0
+
+      if (initialDelay > 0) {
+        sequenceRef.current = []
+        pendingArrivalRef.current = { sequence: initial, delayMs: initialDelay, startedAtMs: null }
         crossfadeTo(cfg.idleClip)
+      } else {
+        sequenceRef.current = initial
+        crossfadeTo(initial[0])
       }
       sectionEnterTimeRef.current = performance.now()
 
@@ -247,7 +268,17 @@ export default function CyberController() {
             ),
           getClipTime: (clip: CyberClip) => {
             const a = actionsRef.current[clip]
-            return a ? { time: +a.time.toFixed(3), paused: a.paused, duration: +a.getClip().duration.toFixed(3) } : null
+            return a
+              ? {
+                  time: +a.time.toFixed(3),
+                  paused: a.paused,
+                  duration: +a.getClip().duration.toFixed(3),
+                  // Read the rate directly rather than inferring it from wall-clock timing:
+                  // an arrival sequence can re-trigger and reset .time mid-measurement, which
+                  // silently corrupts any rate derived from sampling.
+                  timeScale: +a.getEffectiveTimeScale().toFixed(3),
+                }
+              : null
           },
           // On-screen bounding box of the model in CSS pixels — used to verify apparent size
           // per section against the viewport instead of eyeballing screenshots.
@@ -304,15 +335,26 @@ export default function CyberController() {
     const alreadySeen = ONE_SHOT_ENTRANCE[section] && visitedEntranceRef.current[section]
 
     const isSectionChange = prevSectionRef.current !== section
+    // Only on an actual section change: this effect also re-runs on scrollDirection flips, and
+    // dropping the pending greeting there would cancel it on any scroll jitter inside hero.
+    if (isSectionChange) pendingArrivalRef.current = null
     const fromHero = prevSectionRef.current === 'hero' && section !== 'hero'
     const toHero = section === 'hero' && isSectionChange
 
     const fromContact = prevSectionRef.current === 'contact' && section !== 'contact'
 
     if (toHero) {
-      // Arriving in hero section: always play WAVE greeting
-      sequenceRef.current = ['WAVE']
-      crossfadeTo('WAVE')
+      // Arriving in hero section: always greet, but after the section's arrival delay so he
+      // settles into frame first. The frame loop promotes this once due; until then the empty
+      // sequence falls through to the idle float.
+      const delay = cfg.arrivalDelayMs ?? 0
+      if (delay > 0) {
+        sequenceRef.current = []
+        pendingArrivalRef.current = { sequence: ['WAVE'], delayMs: delay, startedAtMs: null }
+      } else {
+        sequenceRef.current = ['WAVE']
+        crossfadeTo('WAVE')
+      }
     } else if (fromHero) {
       // Leaving hero section: play WAVE departure
       const nextArrival = !alreadySeen && arrival.length ? arrival : [cfg.idleClip]
@@ -481,6 +523,29 @@ export default function CyberController() {
 
       const cfg = SECTION_CYBER_CONFIG[section]
 
+      // Promote a delayed arrival (SectionCyberConfig.arrivalDelayMs) once its hold has elapsed.
+      // Before the clip-validation pass below, so a promoted sequence gets the same treatment as
+      // one set directly.
+      //
+      // The clock starts when the scene is actually up, NOT when the arrival was scheduled. On a
+      // cold load the 'loading' -> 'hero' section change fires while the GLB is still
+      // downloading, so a delay anchored at schedule time is already spent by the time the model
+      // exists and he greets the instant he appears — measured firing at 0ms on first load while
+      // correctly waiting 2098ms on re-entry.
+      const pending = pendingArrivalRef.current
+      if (pending) {
+        const sceneReady = !!mixer && Object.keys(actionsRef.current).length > 0 && state.isLoaded
+        if (!sceneReady) {
+          pending.startedAtMs = null
+        } else {
+          if (pending.startedAtMs === null) pending.startedAtMs = performance.now()
+          if (performance.now() - pending.startedAtMs >= pending.delayMs) {
+            sequenceRef.current = pending.sequence
+            pendingArrivalRef.current = null
+          }
+        }
+      }
+
       // A queued clip missing from the loaded GLB would never fire 'finished' and would stall
       // the sequence forever — skip it loudly instead. Only once actions are actually loaded
       // (mixer set), so an in-flight model load doesn't drain the queue.
@@ -555,7 +620,8 @@ export default function CyberController() {
         model.quaternion.slerp(_targetQuat, 1 - Math.exp(-ROTATION_DAMP * delta))
       }
 
-      const targetScale = scaleForSection(section) * (size.width < MOBILE_BREAKPOINT ? MOBILE_SCALE_FACTOR : 1)
+      const targetScale =
+        scaleForSection(section) * (isNarrowViewport(size.width, size.height) ? MOBILE_SCALE_FACTOR : 1)
       const s = THREE.MathUtils.damp(model.scale.x, targetScale, SCALE_DAMP, delta)
       model.scale.setScalar(s)
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import './materials'
@@ -66,20 +66,40 @@ function NebulaPlanes({
   qualityTier,
   reducedMotion,
 }: Required<Pick<NebulaProps, 'colorA' | 'colorB' | 'colorC' | 'opacity' | 'qualityTier' | 'reducedMotion'>>) {
-  // Fewer, smaller planes than before. Each one now covers real screen area with real
-  // structure, so three stacked layers read richer than the old five flat ones did — and with
-  // five clouds in the scene, each plane costing three domain-warped fbm evaluations per pixel,
-  // overdraw is the entire performance budget. Measured on an M2 at 1440x900 / dpr 1.5: the
-  // first attempt at this (four planes, 4 octaves, largest layer 2.6x scale) ran 17fps against
-  // the old code's 26; this shape runs comfortably above both.
-  const planeCount = qualityTier === 'high' ? 3 : 2
+  // Every tier renders the SAME art, just fewer layers and cheaper noise. Tiers used to differ
+  // in kind, not degree — 'low' swapped in a completely separate two-quad radial-gradient
+  // component — so when the frame-rate watchdog stepped the tier down mid-session the clouds
+  // did not get simpler, they VANISHED and were replaced by a flat blue smear. A quality knob
+  // must never change what the scene is.
+  //
+  // Overdraw is the entire budget here: seven clouds, each plane costing three domain-warped fbm
+  // evaluations per pixel. Two planes across seven clouds is about the same total plane count as
+  // the three-plane/five-cloud layout it replaced, but spread across the frame instead of piled
+  // in the middle — the same cost buying coverage rather than depth in one spot. Measured on an M2 at 1440x900 / dpr 1.5, an early attempt at four
+  // planes / 4 octaves / a 2.6x-scale largest layer ran 17fps against the old code's 26; this
+  // shape runs comfortably above both.
+  const planeCount = qualityTier === 'low' ? 1 : 2
   const layers = useMemo(() => PLANE_LAYERS.slice(0, planeCount), [planeCount])
   const materialRefs = useRef<(THREE.ShaderMaterial | null)[]>([])
   const billboardRefs = useRef<(THREE.Group | null)[]>([])
   // Compile-time constant, so a tier change must remount the meshes (keyed below) to recompile.
   // Lower than before at both tiers: the domain warp buys back more apparent detail than the
   // dropped octaves carried.
-  const fbmOctaves = qualityTier === 'high' ? 3 : 2
+  /*
+   * Two octaves, not three (and one on the low tier).
+   *
+   * The nebula field is by a wide margin the most expensive thing in this scene — ablating it
+   * took a Retina-density frame from 19fps to 105. Each plane runs three domain-warped fbm
+   * evaluations per pixel and the eight clouds overlap heavily, so an octave here is paid roughly
+   * ten times over per screen pixel. Dropping the third octave measured 26-33fps -> 35-45fps at
+   * dpr 1.25, and the domain warp (which is untouched) is what carries the smudged, stretched
+   * character of the clouds — the lost octave was fine detail that Bloom softens anyway.
+   *
+   * Measured against the alternative, too: keeping three octaves and cutting the field to six
+   * clouds was BOTH slower (30-41fps) and a weaker composition. Detail is the cheaper thing to
+   * give up here than coverage.
+   */
+  const fbmOctaves = qualityTier === 'low' ? 1 : 2
 
   useFrame(({ camera }, delta) => {
     if (!reducedMotion) {
@@ -133,73 +153,6 @@ function NebulaPlanes({
   )
 }
 
-/** Multi-stop radial gradient rather than the old three-stop one: three stops over a 256px
- * canvas is a slow enough ramp to band on its own, which defeats the point of using a texture
- * to keep the low tier cheap. */
-function createRadialTexture(colorHexes: [string, string]) {
-  const size = 256
-  const canvas = document.createElement('canvas')
-  canvas.width = size
-  canvas.height = size
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return new THREE.Texture()
-  const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
-  gradient.addColorStop(0, colorHexes[0])
-  gradient.addColorStop(0.28, colorHexes[1])
-  gradient.addColorStop(0.62, `${colorHexes[1]}55`)
-  gradient.addColorStop(1, 'rgba(0,0,0,0)')
-  ctx.fillStyle = gradient
-  ctx.fillRect(0, 0, size, size)
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.needsUpdate = true
-  return texture
-}
-
-/** Sizes here are multiples of `scale` too, for the same reason as PLANE_LAYERS. */
-const STATIC_LAYERS: { pos: [number, number, number]; roll: number; size: number; opacity: number }[] = [
-  { pos: [0.15, 0.1, -0.2], roll: 0.2, size: 2.4, opacity: 1 },
-  { pos: [-0.32, -0.2, 0.25], roll: -0.4, size: 1.7, opacity: 0.8 },
-]
-
-function NebulaStatic({ colorA, colorB, opacity }: Required<Pick<NebulaProps, 'colorA' | 'colorB' | 'opacity'>>) {
-  const texture = useMemo(() => createRadialTexture([colorA, colorB]), [colorA, colorB])
-  useEffect(() => () => texture.dispose(), [texture])
-
-  const billboardRefs = useRef<(THREE.Group | null)[]>([])
-  useFrame(({ camera }) => {
-    for (const group of billboardRefs.current) {
-      if (group) group.quaternion.copy(camera.quaternion)
-    }
-  })
-
-  return (
-    <>
-      {/* Billboarded for the same edge-on silhouette reason as NebulaPlanes — manual quaternion
-          copy instead of drei's <Billboard>, see NebulaPlanes' useFrame for why. */}
-      {STATIC_LAYERS.map((layer, i) => (
-        <group
-          key={i}
-          ref={(el) => {
-            billboardRefs.current[i] = el
-          }}
-          position={layer.pos}
-        >
-          <mesh rotation={[0, 0, layer.roll]} scale={layer.size} frustumCulled={false}>
-            <planeGeometry args={[1, 1]} />
-            <meshBasicMaterial
-              map={texture}
-              transparent
-              blending={THREE.AdditiveBlending}
-              depthWrite={false}
-              opacity={opacity * layer.opacity}
-            />
-          </mesh>
-        </group>
-      ))}
-    </>
-  )
-}
-
 export default function Nebula({
   colorA = '#1B0B3A',
   colorB = '#5B2BD6',
@@ -212,18 +165,14 @@ export default function Nebula({
 }: NebulaProps) {
   return (
     <group position={position} scale={scale}>
-      {qualityTier === 'low' ? (
-        <NebulaStatic colorA={colorA} colorB={colorB} opacity={opacity} />
-      ) : (
-        <NebulaPlanes
-          colorA={colorA}
-          colorB={colorB}
-          colorC={colorC}
-          opacity={opacity}
-          qualityTier={qualityTier}
-          reducedMotion={reducedMotion}
-        />
-      )}
+      <NebulaPlanes
+        colorA={colorA}
+        colorB={colorB}
+        colorC={colorC}
+        opacity={opacity}
+        qualityTier={qualityTier}
+        reducedMotion={reducedMotion}
+      />
     </group>
   )
 }

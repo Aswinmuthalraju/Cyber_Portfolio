@@ -1,4 +1,4 @@
-import type { ContentSectionId } from '@/animations/cyberPath'
+import type { ContentSectionId } from '@/animations/sections'
 import type { CyberClip } from '@/animations/cyberAnimations'
 
 export interface SectionCyberConfig {
@@ -14,6 +14,17 @@ export interface SectionCyberConfig {
   scrollBoundIdle?: boolean
   /** Optional Y-axis yaw rotation offset (in radians) when settled in this section (positive = turn toward screen right). */
   settledYawOffset?: number
+  /**
+   * Milliseconds to hold on the idle clip after ARRIVING in this section before the arrival
+   * flourish starts. Applies to the entrance only — not to the departure flourish played when
+   * leaving, and not to click-triggered reactions, which stay immediate.
+   *
+   * Implemented in CyberController's frame loop rather than a setTimeout: the arrival effect
+   * re-runs whenever scrollDirection flips (which it can while standing still in a section, on
+   * sub-threshold scroll jitter), and a timer cleaned up on every re-run would cancel the
+   * pending greeting outright.
+   */
+  arrivalDelayMs?: number
 }
 
 export const SECTION_CYBER_CONFIG: Record<ContentSectionId, SectionCyberConfig> = {
@@ -22,6 +33,9 @@ export const SECTION_CYBER_CONFIG: Record<ContentSectionId, SectionCyberConfig> 
     forwardArrival: ['WAVE'],
     reverseArrival: ['WAVE'],
     transitClip: 'TRAVEL',
+    // Let him settle into frame and float for a beat before greeting, rather than waving the
+    // instant the section is entered.
+    arrivalDelayMs: 2000,
   },
   about: {
     idleClip: 'POINT',

@@ -27,11 +27,25 @@ interface ClipConfig {
   fadeDuration: number
   /** Number of times to play before finishing (defaults to 1 for non-loop, Infinity for loop). */
   repetitions?: number
+  /**
+   * Playback rate multiplier, applied via `setEffectiveTimeScale` in CyberController's
+   * crossfadeTo. Below 1 = slower. Defaults to 1.
+   *
+   * Safe for one-shot clips: they leave the arrival queue on the mixer's 'finished' event, so a
+   * slower clip simply holds the queue longer. Do NOT slow a clip that sits at the head of an
+   * arrival sequence as a LOOPING clip (TRAVEL) — those are advanced past by
+   * LOOP_CLIP_ADVANCE_PROGRESS / LOOP_CLIP_ADVANCE_MS instead, which are wall-clock and
+   * scroll-based and know nothing about playback rate.
+   */
+  timeScale?: number
 }
 
 export const CLIP_CONFIG: Record<CyberClip, ClipConfig> = {
   IDLE_FLOAT: { loop: true, fadeDuration: 0.45 },
-  WAVE: { loop: false, fadeDuration: 0.35 },
+  // Greeting and bow both deliberately under-cranked — at 1.0 they snapped past before reading
+  // as a gesture. Longer fades to match, so the ease in and out doesn't look abrupt against the
+  // slower body motion.
+  WAVE: { loop: false, fadeDuration: 0.5, timeScale: 0.6 },
   FLIP: { loop: false, fadeDuration: 0.3 },
   TRAVEL: { loop: true, fadeDuration: 0.35 },
   LAND: { loop: false, fadeDuration: 0.3 },
@@ -42,7 +56,7 @@ export const CLIP_CONFIG: Record<CyberClip, ClipConfig> = {
   SLIDE_RECOVER: { loop: false, fadeDuration: 0.25 },
   WALK: { loop: true, fadeDuration: 0.35 },
   POWER_POSE: { loop: true, fadeDuration: 0.35 },
-  BOW: { loop: false, fadeDuration: 0.35 },
+  BOW: { loop: false, fadeDuration: 0.5, timeScale: 0.55 },
   GOODBYE_WAVE: { loop: false, fadeDuration: 0.35 },
   CLICK_REACT: { loop: false, fadeDuration: 0.15 },
   Cyber_Experience_Float: { loop: true, fadeDuration: 0.45 },

@@ -23,7 +23,10 @@ export default function Hero() {
     <section
       id="hero"
       data-section="hero"
-      className="relative flex min-h-screen w-full items-center px-6 pointer-events-none md:px-10"
+      // pt-[30vh] + items-start below `wide:`: on a narrow or portrait screen the copy runs full
+      // width, so Cyber has nowhere to stand beside it and CameraRig frames him in the top third
+      // instead (see LOOK_Y_BIAS_MOBILE). This reserves that band so the two never share pixels.
+      className="relative flex min-h-screen w-full items-start px-6 pt-[30vh] pointer-events-none md:px-10 wide:items-center wide:pt-0"
     >
       {/* 12-col split: text lives in the left ~7 columns; the right columns stay empty as
           Cyber's stage (SECTION_FRAMING.hero = 'right'). pointer-events-auto only on the text

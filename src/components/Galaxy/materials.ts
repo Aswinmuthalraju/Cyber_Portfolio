@@ -10,6 +10,13 @@ export const StarsMaterialImpl = shaderMaterial(
     uSize: 1,
     uColor: new THREE.Color('#ffffff'),
     uOpacity: 1,
+    // Ceiling on sprite size in CSS px, and the distance under which a point fades out. Both
+    // guard the camera flying through these point clouds — see stars.vert.glsl.ts.
+    uMaxSize: 8,
+    uNearFade: 12,
+    // Only read under the DUST_DRIFT define (Particles.tsx); declared here because
+    // drei's shaderMaterial builds its uniform set from this object once.
+    uDriftBounds: 30,
   },
   starsVert,
   starsFrag,
@@ -43,6 +50,9 @@ declare module '@react-three/fiber' {
       uSize?: number
       uColor?: THREE.Color | string
       uOpacity?: number
+      uMaxSize?: number
+      uNearFade?: number
+      uDriftBounds?: number
     }
     nebulaMaterialImpl: ThreeElements['shaderMaterial'] & {
       uTime?: number

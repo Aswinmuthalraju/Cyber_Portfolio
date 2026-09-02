@@ -1,17 +1,11 @@
 import * as THREE from 'three'
+import { SECTION_ORDER, type ContentSectionId } from './sections'
 
-export const SECTION_ORDER = [
-  'hero',
-  'about',
-  'skills',
-  'projects',
-  'experience',
-  'achievements',
-  'contact',
-] as const
-
-export type ContentSectionId = (typeof SECTION_ORDER)[number]
-export type SectionId = 'loading' | ContentSectionId
+// Re-exported so scene-side modules keep a single import site for path + section identity.
+// The definitions live in ./sections precisely because that module must stay three-free — see
+// the note there.
+export { SECTION_ORDER, SECTION_LABELS } from './sections'
+export type { ContentSectionId, SectionId } from './sections'
 
 const ANCHOR_POINTS: Record<ContentSectionId, THREE.Vector3Tuple> = {
   hero: [1.6, 0.4, 0],
@@ -48,6 +42,29 @@ export const SECTION_FRAMING: Record<ContentSectionId, SectionFraming> = {
   experience: { side: 'left', bias: 2.7 },
   achievements: { side: 'right', bias: 2.85, lookYAdjust: 0.1 },
   contact: { side: 'center', lookYAdjust: -0.15 },
+}
+
+/**
+ * Viewport width below which Cyber is framed for a narrow screen (text runs full width, so he is
+ * placed ABOVE the copy rather than beside it).
+ *
+ * Both CameraRig and CyberController need this decision and each used to hold its own copy of the
+ * number — the exact setup where one gets tuned and the other doesn't.
+ */
+const NARROW_MAX_WIDTH = 1024
+/**
+ * ...and the aspect ratio below which the same is true regardless of width.
+ *
+ * Width alone was wrong, and visibly so: a 1024x1366 portrait tablet is not `< 1024`, so it took
+ * the DESKTOP framing — which pans the camera's look-target sideways by SIDE_LOOK_BIAS to clear a
+ * text column that, in a portrait layout, isn't there. Cyber was pushed hard right and rendered
+ * half outside the frame. Any viewport taller than it is wide wants the narrow treatment.
+ */
+const NARROW_MAX_ASPECT = 1.2
+
+/** True when the viewport wants the narrow (stacked) framing rather than the side-by-side one. */
+export function isNarrowViewport(width: number, height: number): boolean {
+  return width < NARROW_MAX_WIDTH || width / Math.max(height, 1) < NARROW_MAX_ASPECT
 }
 
 export const SECTION_SCALE: Record<ContentSectionId, number> = {

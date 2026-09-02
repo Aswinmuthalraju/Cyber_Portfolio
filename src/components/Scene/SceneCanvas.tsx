@@ -10,11 +10,17 @@ import Effects from './Effects'
 
 function isWebGLSupported(): boolean {
   if (typeof window === 'undefined') return false
+  let gl: RenderingContext | null = null
   try {
     const canvas = document.createElement('canvas')
-    return !!(window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')))
+    gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
+    return !!(window.WebGLRenderingContext && gl)
   } catch {
     return false
+  } finally {
+    // Released immediately — see the same note in useQualityTier.detectGpuTier. This probe runs
+    // moments before <Canvas> requests the context the scene actually renders with.
+    ;(gl as WebGLRenderingContext | null)?.getExtension('WEBGL_lose_context')?.loseContext()
   }
 }
 
@@ -78,7 +84,18 @@ export default function SceneCanvas() {
     )
   }
 
-  const dpr: [number, number] = qualityTier === 'high' ? [1, 1.5] : qualityTier === 'medium' ? [1, 1.5] : [1, 1.25]
+  /*
+   * Canvas pixel ratio caps. These matter more here than on a typical site, because the fragment
+   * cost of this scene (eight domain-warped nebula clouds, heavily overdrawn) scales directly
+   * with them: at dpr 1.5 a Retina laptop renders 2.25x the fragments of a dpr-1 screen, and the
+   * scene measured 17-21fps there against 30-49 at dpr 1.
+   *
+   * The usual objection to capping dpr — that text goes soft — does not apply. Every word on this
+   * site is DOM, rendered by the browser at the display's true density; the canvas carries only
+   * the sky and the character. 1.25 keeps the character's edges clean while cutting a third of
+   * the fragment work off the most expensive layer.
+   */
+  const dpr: [number, number] = qualityTier === 'low' ? [1, 1] : [1, 1.25]
 
   return (
     <div

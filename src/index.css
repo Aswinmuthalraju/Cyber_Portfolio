@@ -1,6 +1,50 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&display=swap');
 @import 'tailwindcss';
 @import './styles/tokens.css';
+
+/*
+ * Self-hosted, latin-subset variable fonts.
+ *
+ * These were a Google Fonts @import at the top of this file, which is the worst possible place
+ * for them: the browser cannot even discover the font CSS until this stylesheet has downloaded
+ * and parsed, then it opens connections to two more origins (fonts.googleapis.com, then
+ * fonts.gstatic.com) before the first glyph can be requested — a four-hop chain in front of
+ * first paint.
+ *
+ * Both families are variable fonts, so ONE file per family covers every weight the site uses;
+ * requesting 400+500 and 500+700 separately from Google was downloading the same file twice
+ * (byte-identical, 70KB wasted). `font-display: swap` keeps text visible while they load, and
+ * the loader overlay hides the swap on a cold visit anyway.
+ */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-var.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('/fonts/space-grotesk-var.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * `wide:` — the breakpoint at which Cyber stands BESIDE the copy rather than above it.
+ *
+ * It must mirror isNarrowViewport() in src/animations/cyberPath.ts, which is what actually frames
+ * him, and that function is aspect-aware as well as width-aware. Tailwind's stock `lg:` is
+ * width-only, so on a 1024x1100 window the CSS would centre the copy in the viewport while the
+ * camera parked Cyber in the top third — straight through it. Anything using this variant is
+ * making a layout decision that depends on where Cyber is; keep the two definitions in step.
+ */
+@custom-variant wide (@media (min-width: 1024px) and (min-aspect-ratio: 6/5));
 
 @theme {
   --color-void: var(--void);
