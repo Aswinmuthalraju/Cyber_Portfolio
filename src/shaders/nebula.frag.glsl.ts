@@ -1,9 +1,7 @@
+import noiseCommon from './common.glsl.ts'
+
 export default /* glsl */ `
-// Overridable via material.defines — medium tier compiles with 4 octaves to cut fragment cost
-// (fbm runs 3x per pixel per plane, so octaves dominate the shader's ALU budget).
-#ifndef FBM_OCTAVES
-#define FBM_OCTAVES 5
-#endif
+${noiseCommon}
 
 uniform float uTime;
 uniform vec3 uColorA;
@@ -11,71 +9,80 @@ uniform vec3 uColorB;
 uniform vec3 uColorC;
 uniform float uOpacity;
 uniform float uSeed;
+uniform float uNoiseScale;
+uniform float uDriftSpeed;
 
 varying vec2 vUv;
-
-vec3 permute3(vec3 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
-
-float simplexNoise(vec2 v) {
-  const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
-  vec2 i = floor(v + dot(v, C.yy));
-  vec2 x0 = v - i + dot(i, C.xx);
-  vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
-  vec4 x12 = x0.xyxy + C.xxzz;
-  x12.xy -= i1;
-  i = mod(i, 289.0);
-  vec3 p = permute3(permute3(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
-  vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
-  m = m * m;
-  m = m * m;
-  vec3 x = 2.0 * fract(p * C.www) - 1.0;
-  vec3 h = abs(x) - 0.5;
-  vec3 ox = floor(x + 0.5);
-  vec3 a0 = x - ox;
-  m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
-  vec3 g;
-  g.x = a0.x * x0.x + h.x * x0.y;
-  g.yz = a0.yz * x12.xz + h.yz * x12.yw;
-  return 130.0 * dot(m, g);
-}
-
-float fbm(vec2 p) {
-  float sum = 0.0;
-  float amp = 0.5;
-  float freq = 1.0;
-  for (int i = 0; i < FBM_OCTAVES; i++) {
-    sum += amp * simplexNoise(p * freq);
-    freq *= 2.0;
-    amp *= 0.55;
-  }
-  return sum;
-}
 
 void main() {
   vec2 centered = vUv - 0.5;
   float radial = length(centered) * 2.0;
 
-  vec2 drift = vec2(uTime * 0.005, uTime * 0.0035);
-  vec2 p = centered * 3.0 + uSeed * 17.0;
+  // Envelope that reaches exactly zero inside the quad, so the plane's own rectangle can never
+  // show. Squaring it after the discard test gives a long, gentle shoulder instead of the
+  // straight ramp a bare smoothstep produces — a straight ramp terminates in a faint but
+  // perfectly circular edge, which is one of the ring artifacts this used to draw.
+  float env = 1.0 - smoothstep(0.05, 0.95, radial);
+  if (env <= 0.0) discard; // ~29% of the quad (corners + rim): skip the fbm entirely
+  env *= env;
 
-  float n1 = fbm(p + drift);
-  float n2 = fbm(p * 1.8 - drift * 1.4 + 4.2);
-  float density = fbm(p * 0.6 + n1 * 0.6 + n2 * 0.4);
+  float t = uTime * uDriftSpeed;
+  vec2 p = centered * uNoiseScale + uSeed;
 
-  // Fully transparent by radial=0.85 — well inside the quad's geometric bounds (radial=1 at the
-  // edge midpoints, ~1.41 at corners). The old 1.05 lower bound left a thin non-zero-alpha
-  // margin right at the plane boundary, visible as a straight seam under additive blending.
-  float mask = smoothstep(0.85, 0.1, radial);
-  mask *= smoothstep(-0.65, 0.35, density);
+  // Two-stage domain warp (Quilez's pattern). This is what makes the cloud read as smudged and
+  // stretched instead of the soft round blob a plain fbm gives: the first field bends the
+  // sample grid in broad sweeps, the second bends that result again. It also buys apparent
+  // detail far more cheaply than adding octaves would.
+  //
+  // The warp amplitudes are deliberately low. Turned up (2.4 / 3.1 was the first attempt) the
+  // field folds back on itself repeatedly and stops reading as gas at all — it turns into
+  // marbled oil-slick swirls, high-frequency everywhere, with no calm sky left between the
+  // clouds. Gas wants broad, slow bends.
+  vec2 q = vec2(
+    fbm(p + vec2(0.0, 1.0) * t),
+    fbm(p + vec2(5.2, 1.3) - vec2(0.7, 0.4) * t)
+  );
+  vec2 r = vec2(
+    fbm(p + 0.8 * q + vec2(1.7, 9.2) + vec2(0.35, 0.0) * t),
+    fbm(p + 0.8 * q + vec2(8.3, 2.8) - vec2(0.0, 0.28) * t)
+  );
+  float density = fbm(p + 1.0 * r);
 
-  float mixA = smoothstep(-0.6, 0.6, n1);
-  vec3 col = mix(uColorA, uColorB, mixA);
-  float mixB = smoothstep(0.0, 0.8, n2);
-  col = mix(col, uColorC, mixB * 0.5);
+  // Remap so the thin end lands on exactly 0. The old version added a constant 0.15 floor to
+  // alpha, which filled the whole envelope with flat colour — that floor, stretched across a
+  // plane many times the size of the screen, is precisely why the background read as one plain
+  // blue wash with contour lines rather than as clouds.
+  //
+  // The low end is set high on purpose: it keeps most of the field at exactly zero, so there is
+  // real empty sky between the clouds and the stars behind them stay visible. A cloud that
+  // covers everything is as flat, in the end, as no cloud at all.
+  density = smoothstep(-0.05, 0.88, density);
 
-  float alpha = clamp(density * 0.6 + 0.15, 0.0, 1.0) * mask * uOpacity;
+  // Gas falls off gradually rather than filling to an edge. Raising density to a power past 1
+  // pushes the mid-tones down while leaving the peaks intact, softening the falloff.
+  float body = pow(density, 1.6) * env;
 
-  if (alpha < 0.003) discard;
+  float core = body * body * body;
+
+  // No ridge/vein term. An earlier pass added one (a ridged 1 - abs(r.x - r.y) fed into the
+  // colour mix) to concentrate the vivid colour — but a ridged function's whole character is
+  // that it draws a crisp line along its zero set, so what it actually produced was bright
+  // curls contouring the whole cloud: an oil-slick marbling effect, and the "lines" artifact
+  // this pass exists to remove wearing a nicer coat. Density alone drives the colour.
+  vec3 col = mix(uColorA, uColorB, smoothstep(0.02, 0.55, body));
+  // The upper bound is past 1.0 deliberately, so the mix never actually arrives at uColorC.
+  // Letting it land flat on the accent gives the densest region a uniform plateau, and a plateau
+  // with a soft edge around it reads as poured liquid or melted plastic rather than as gas.
+  col = mix(col, uColorC, smoothstep(0.35, 1.25, body));
+  col += uColorC * core * 0.45; // pushed past 1.0 on purpose — this is what Bloom picks up
+
+  float alpha = body * uOpacity;
+
+  float dither = ditherLSB(gl_FragCoord.xy, uSeed);
+  alpha += dither;
+  col += dither;
+
+  if (alpha <= 0.0) discard;
   gl_FragColor = vec4(col, alpha);
 }
 `

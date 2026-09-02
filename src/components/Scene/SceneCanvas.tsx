@@ -95,8 +95,14 @@ export default function SceneCanvas() {
         // antialias would be a second, wasted multisample buffer underneath it.
         gl={{ antialias: false, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
-          gl.toneMapping = THREE.ACESFilmicToneMapping
-          gl.toneMappingExposure = 1.3
+          // Neutral (Khronos PBR Neutral), not ACES. ACES applies a strong desaturating
+          // "path to white" on bright saturated colour, which is the wrong response for a
+          // scene whose whole subject is saturated emissive nebula against black — the
+          // magentas and cyans were being tone-mapped toward pale blue-white before they
+          // ever reached the screen. Neutral preserves hue and saturation into the
+          // highlights and only rolls off luminance.
+          gl.toneMapping = THREE.NeutralToneMapping
+          gl.toneMappingExposure = 1.15
         }}
         camera={{ fov: 48, near: 0.1, far: 700, position: [1, 1.5, 5.4] }}
       >

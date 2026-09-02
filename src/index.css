@@ -31,6 +31,10 @@ body {
   font-family: var(--font-body);
   font-weight: 500;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Applied at the root so every piece of copy over the canvas keeps its edge, not just the
+   * headings that used to opt in individually. */
+  text-shadow: var(--text-halo);
 }
 
 /*
@@ -57,8 +61,28 @@ h3 {
 
 h1,
 h2 {
-  text-shadow: 0 2px 24px rgb(5 6 17 / 55%);
+  /* Display type gets the halo plus a wider, softer pool — at 4rem+ the tight shadow alone
+   * isn't enough separation from a bright cloud directly behind it. */
+  text-shadow:
+    var(--text-halo),
+    0 4px 30px rgb(5 6 17 / 55%);
 }
+
+/*
+ * Gradient-filled headings (Hero's name) must opt OUT of the shadow above.
+ *
+ * `background-clip: text` + `color: transparent` has no text fill, and text-shadow paints
+ * ABOVE the element's own background — so the shadow lands on top of the clipped gradient
+ * with nothing painted over it afterwards. With the tight `0 1px 2px` in --text-halo that
+ * covers the glyph interiors and the name renders as dark grey letters, which is exactly what
+ * happened the first time this halo was added. A drop-shadow filter gives the same separation
+ * without that problem: it operates on the composited element, so it lands behind the fill.
+ */
+.text-gradient-fill {
+  text-shadow: none;
+  filter: drop-shadow(0 2px 3px rgb(4 5 14 / 55%)) drop-shadow(0 6px 26px rgb(4 5 14 / 45%));
+}
+
 
 ::selection {
   background: var(--accent-blue);

@@ -18,11 +18,16 @@ export const StarsMaterialImpl = shaderMaterial(
 export const NebulaMaterialImpl = shaderMaterial(
   {
     uTime: 0,
-    uColorA: new THREE.Color('#24104A'),
-    uColorB: new THREE.Color('#352080'),
-    uColorC: new THREE.Color('#145D70'),
+    uColorA: new THREE.Color('#1B0B3A'),
+    uColorB: new THREE.Color('#5B2BD6'),
+    uColorC: new THREE.Color('#9D6BFF'),
     uOpacity: 0.5,
     uSeed: 0,
+    // Noise domain span across the quad, and drift rate. Per-plane rather than baked into the
+    // shader so the stacked layers of one cloud differ in both structure size and speed — a
+    // stack that shares them just looks like one sheet drawn several times.
+    uNoiseScale: 3,
+    uDriftSpeed: 0.02,
   },
   nebulaVert,
   nebulaFrag,
@@ -46,6 +51,8 @@ declare module '@react-three/fiber' {
       uColorC?: THREE.Color | string
       uOpacity?: number
       uSeed?: number
+      uNoiseScale?: number
+      uDriftSpeed?: number
     }
   }
 }

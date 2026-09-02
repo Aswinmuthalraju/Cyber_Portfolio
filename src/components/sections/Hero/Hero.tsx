@@ -40,8 +40,9 @@ export default function Hero() {
             style={{ fontSize: 'clamp(2.5rem, 5.4vw, 4.5rem)' }}
           >
             <span
+              className="text-gradient-fill"
               style={{
-                background: 'linear-gradient(100deg, var(--text-heading) 20%, var(--accent-cyan) 75%, var(--accent-blue) 100%)',
+                background: 'linear-gradient(100deg, #ffffff 0%, #ffffff 42%, var(--accent-cyan) 78%, var(--accent-blue) 100%)',
                 WebkitBackgroundClip: 'text',
                 backgroundClip: 'text',
                 color: 'transparent',

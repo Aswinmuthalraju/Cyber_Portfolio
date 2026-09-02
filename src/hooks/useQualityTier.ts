@@ -42,31 +42,99 @@ function heuristicTier(): QualityTier {
 
 const TIER_STEP_DOWN: Record<QualityTier, QualityTier> = { high: 'medium', medium: 'low', low: 'low' }
 
+/** Frames per second below which the current tier is judged too expensive for this machine. */
+const FPS_FLOOR = 45
+/** Length of one measurement window. Long enough that a single stutter (a GC pause, a shader
+ * compile, the OS scheduling something else) can't sink the average on its own. */
+const SAMPLE_MS = 2000
+/** Grace period after the scene reports loaded, before the first window opens. The first frames
+ * after load are the most expensive the page ever renders — every material still has to compile
+ * and upload — and they are not representative of steady state. */
+const SETTLE_MS = 1200
+/** How many windows may fail before stepping down, and the ceiling on total step-downs. */
+const FAILING_WINDOWS_TO_STEP = 2
+const MAX_STEP_DOWNS = 2
+
+/**
+ * Picks a starting tier from device hints, then watches real frame rate and steps down if the
+ * machine can't hold it.
+ *
+ * The measurement used to be a single window over the first 3000ms after mount — which is
+ * exactly the window in which the Draco-compressed character GLB is being fetched and decoded,
+ * every shader in the scene is compiling, and textures are uploading. A capable machine
+ * routinely measured well under 45fps there and was demoted to `medium` for the rest of the
+ * session on the strength of its own loading screen, permanently losing the high-tier nebula,
+ * starfield density and post-processing. Now: wait for loaded, let it settle, then judge steady
+ * state over repeated windows and require two consecutive failures before acting.
+ */
 export function useQualityTier() {
   const setQualityTier = useAppStore((s) => s.setQualityTier)
 
   useEffect(() => {
     setQualityTier(heuristicTier())
 
-    let frames = 0
     let raf = 0
-    const start = performance.now()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let cancelled = false
+    let stepDowns = 0
+    let failures = 0
 
-    const tick = () => {
-      frames += 1
-      const elapsed = performance.now() - start
-      if (elapsed < 3000) {
-        raf = requestAnimationFrame(tick)
+    const measureWindow = () => {
+      let frames = 0
+      const start = performance.now()
+      const tick = () => {
+        if (cancelled) return
+        const elapsed = performance.now() - start
+        if (elapsed < SAMPLE_MS) {
+          frames += 1
+          raf = requestAnimationFrame(tick)
+          return
+        }
+        const fps = (frames / elapsed) * 1000
+
+        if (fps < FPS_FLOOR) {
+          failures += 1
+          if (failures >= FAILING_WINDOWS_TO_STEP) {
+            const current = useAppStore.getState().qualityTier
+            const next = TIER_STEP_DOWN[current]
+            failures = 0
+            if (next !== current) {
+              setQualityTier(next)
+              stepDowns += 1
+            }
+          }
+        } else {
+          // Only consecutive failures count. One bad window in isolation is a hiccup, not a
+          // machine that can't keep up.
+          failures = 0
+        }
+
+        // Deliberately one-way: a tier is never restored. Stepping back up on a good window
+        // would oscillate on any machine sitting near the threshold, and remounting the scene's
+        // materials to change tier is itself a visible stutter — the exact thing this is
+        // supposed to prevent.
+        if (stepDowns < MAX_STEP_DOWNS && useAppStore.getState().qualityTier !== 'low') {
+          // Re-measure after a gap so this isn't sampling continuously for the whole session.
+          timer = setTimeout(measureWindow, SAMPLE_MS)
+        }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+
+    const waitForLoad = () => {
+      if (cancelled) return
+      if (useAppStore.getState().isLoaded) {
+        timer = setTimeout(measureWindow, SETTLE_MS)
         return
       }
-      const fps = (frames / elapsed) * 1000
-      if (fps < 45) {
-        const current = useAppStore.getState().qualityTier
-        setQualityTier(TIER_STEP_DOWN[current])
-      }
+      timer = setTimeout(waitForLoad, 250)
     }
-    raf = requestAnimationFrame(tick)
+    waitForLoad()
 
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(raf)
+      if (timer !== undefined) clearTimeout(timer)
+    }
   }, [setQualityTier])
 }
