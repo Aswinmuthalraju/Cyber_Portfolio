@@ -23,14 +23,12 @@ export default function About() {
   return (
     <section
       id="about"
-      data-section="about"
-      className="relative flex min-h-screen w-full flex-col justify-start px-6 pt-40 pb-16 pointer-events-none md:justify-center md:py-24 md:px-10"
+      tabIndex={-1}
+      className="site-section"
     >
-      {/* Cyber's stage is the LEFT side here (framing: 'left') — narrative sits in the right
-          8 columns, alternating with Hero's left-side text. */}
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 lg:grid-cols-12">
-        <div className="pointer-events-auto lg:col-span-8 lg:col-start-5">
-          <SectionHeader index="02" label="About" title="About" secondary={profile.secondaryIdentity} />
+      <div className="section-layout">
+        <div className="section-copy section-copy--right">
+          <SectionHeader title="About" secondary={profile.secondaryIdentity} />
 
           <div className="glass-panel mt-8 space-y-5 p-6 sm:p-8">
             {profile.about.paragraphs.map((paragraph, i) => (
@@ -42,8 +40,8 @@ export default function About() {
 
           <dl className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
             {FACTS.map((fact) => (
-              <div key={fact.label} className="glass-panel glass-panel-hover p-5">
-                <dt className="font-display text-xs tracking-[0.25em] uppercase" style={{ color: 'var(--text-meta)' }}>
+              <div key={fact.label} className="glass-panel p-5">
+                <dt className="font-display text-sm" style={{ color: 'var(--accent-cyan)' }}>
                   {fact.label}
                 </dt>
                 <dd className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--text-body)' }}>

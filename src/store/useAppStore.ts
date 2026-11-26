@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { SectionId } from '@/animations/sections'
+import type { ContentSectionId } from '@/animations/sections'
 
 export type QualityTier = 'high' | 'medium' | 'low'
 export type ScrollDirection = 'up' | 'down'
@@ -7,53 +7,49 @@ export type InteractionState = 'idle' | 'hovered'
 
 interface AppState {
   isLoaded: boolean
-  loadProgress: number
-
-  currentSection: SectionId
+  currentSection: ContentSectionId
   scrollProgress: number
   sectionProgress: number
+  pathProgress: number
   scrollDirection: ScrollDirection
 
   interactionState: InteractionState
+  reactionRequest: number
 
-  qualityTier: QualityTier
   isReducedMotion: boolean
 
-  setLoadProgress: (n: number) => void
   setLoaded: (v: boolean) => void
   setScroll: (partial: {
     scrollProgress: number
-    currentSection: SectionId
+    currentSection: ContentSectionId
     sectionProgress: number
-    direction: ScrollDirection
+    pathProgress: number
+    scrollDirection: ScrollDirection
   }) => void
   setInteractionState: (s: InteractionState) => void
-  setQualityTier: (t: QualityTier) => void
+  requestReaction: () => void
   setReducedMotion: (v: boolean) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
   isLoaded: false,
-  loadProgress: 0,
-
-  currentSection: 'loading',
+  currentSection: 'hero',
   scrollProgress: 0,
   sectionProgress: 0,
+  pathProgress: 0,
   scrollDirection: 'down',
 
   interactionState: 'idle',
+  reactionRequest: 0,
 
-  qualityTier: 'high',
-  isReducedMotion: false,
+  isReducedMotion: typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 
-  setLoadProgress: (n) => set({ loadProgress: n }),
   setLoaded: (v) => set({ isLoaded: v }),
 
-  setScroll: ({ scrollProgress, currentSection, sectionProgress, direction }) =>
-    set({ scrollProgress, sectionProgress, scrollDirection: direction, currentSection }),
+  setScroll: (scroll) => set(scroll),
 
   setInteractionState: (s) => set({ interactionState: s }),
+  requestReaction: () => set((state) => ({ reactionRequest: state.reactionRequest + 1 })),
 
-  setQualityTier: (t) => set({ qualityTier: t }),
   setReducedMotion: (v) => set({ isReducedMotion: v }),
 }))

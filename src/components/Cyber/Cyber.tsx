@@ -50,8 +50,3 @@ export default function Cyber({ modelPath, onReady }: CyberProps) {
 // CSP's connect-src 'self', so DRACO-compressed GLBs silently fail to load on Vercel
 // while still working in local dev (no CSP enforced there).
 useGLTF.setDecoderPath('/draco/')
-
-// No `useGLTF.preload()` here. It ran unconditionally on the desktop GLB, so a low-tier device
-// fetched 1.8MB it never renders on top of the 718KB model it does — and it could not start
-// until this module (behind the lazy scene chunk) had loaded anyway. Both models are now
-// preloaded tier-correctly and far earlier, from `preloadSceneAssets()` in main.tsx.

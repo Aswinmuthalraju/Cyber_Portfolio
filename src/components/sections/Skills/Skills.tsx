@@ -15,13 +15,12 @@ export default function Skills() {
   return (
     <section
       id="skills"
-      data-section="skills"
-      className="relative flex min-h-screen w-full flex-col justify-start px-6 pt-40 pb-16 pointer-events-none md:justify-center md:py-24 md:px-10"
+      tabIndex={-1}
+      className="site-section"
     >
-      {/* Text left, Cyber's stage right (framing: 'right'). */}
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 lg:grid-cols-12">
-        <div className="pointer-events-auto lg:col-span-8">
-          <SectionHeader index="03" label="Skills" title="Skills" />
+      <div className="section-layout">
+        <div className="section-copy">
+          <SectionHeader title="Skills" />
 
           {/* Category filter pills with live counts from the data layer. */}
           <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter skills by category">

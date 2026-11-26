@@ -1,17 +1,17 @@
 import * as THREE from 'three'
-import { SECTION_ORDER, type ContentSectionId } from './sections'
+import { SECTION_ORDER, type ContentSectionId } from './sections.ts'
 
 // Re-exported so scene-side modules keep a single import site for path + section identity.
 // The definitions live in ./sections precisely because that module must stay three-free — see
 // the note there.
-export { SECTION_ORDER, SECTION_LABELS } from './sections'
-export type { ContentSectionId, SectionId } from './sections'
+export { SECTION_ORDER, SECTION_LABELS } from './sections.ts'
+export type { ContentSectionId } from './sections.ts'
 
 const ANCHOR_POINTS: Record<ContentSectionId, THREE.Vector3Tuple> = {
   hero: [1.6, 0.4, 0],
-  about: [-1.4, 0.1, -6],
-  skills: [1.3, 0.6, -13],
-  projects: [1.2, -0.1, -20],
+  projects: [1.2, -0.1, -6],
+  about: [-1.4, 0.1, -13],
+  skills: [1.3, 0.6, -20],
   experience: [-1.5, -0.6, -28],
   achievements: [1.1, 0.3, -35],
   contact: [0, 0.3, -42],
@@ -35,13 +35,13 @@ export interface SectionFraming {
 }
 
 export const SECTION_FRAMING: Record<ContentSectionId, SectionFraming> = {
-  hero: { side: 'right', bias: 2.05, lookYAdjust: 0.35 },
+  hero: { side: 'right', bias: 2.05, lookYAdjust: 0.15 },
   about: { side: 'left', bias: 2.7, lookYAdjust: 0.25 },
   skills: { side: 'right', bias: 2.9, lookYAdjust: 0.15 },
   projects: { side: 'right', bias: 2.75, lookYAdjust: 0.05 },
   experience: { side: 'left', bias: 2.7 },
   achievements: { side: 'right', bias: 2.85, lookYAdjust: 0.1 },
-  contact: { side: 'center', lookYAdjust: -0.15 },
+  contact: { side: 'right', bias: 2.05, lookYAdjust: 0.2 },
 }
 
 /**
@@ -90,19 +90,13 @@ const SECTION_T = SECTION_ORDER.reduce<Record<ContentSectionId, number>>(
   {} as Record<ContentSectionId, number>,
 )
 
-export function sectionToGlobalT(section: ContentSectionId, sectionProgress: number): number {
-  const idx = SECTION_ORDER.indexOf(section)
-  const span = 1 / (SECTION_ORDER.length - 1)
-  const t = idx * span + sectionProgress * span
-  return THREE.MathUtils.clamp(t, 0, 1)
-}
-
 export function sectionAnchorT(section: ContentSectionId): number {
   return SECTION_T[section]
 }
 
 const _pos = new THREE.Vector3()
 const _tangent = new THREE.Vector3()
+const sample = { position: _pos, tangent: _tangent }
 
 export interface CyberTransformSample {
   position: THREE.Vector3
@@ -112,9 +106,10 @@ export interface CyberTransformSample {
 /** Samples the path at global t in [0,1], reusing internal vectors — caller must clone if persisting. */
 export function sampleCyberPath(t: number): CyberTransformSample {
   const clamped = THREE.MathUtils.clamp(t, 0, 1)
-  cyberSpline.getPointAt(clamped, _pos)
-  cyberSpline.getTangentAt(clamped, _tangent)
-  return { position: _pos, tangent: _tangent }
+  // Curve parameters, rather than arc-length fractions, land on the authored control points.
+  cyberSpline.getPoint(clamped, _pos)
+  cyberSpline.getTangent(clamped, _tangent)
+  return sample
 }
 
 export function scaleForSection(section: ContentSectionId, blend = 1): number {

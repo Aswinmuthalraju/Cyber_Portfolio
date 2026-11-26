@@ -14,24 +14,21 @@
 
 export const SECTION_ORDER = [
   'hero',
+  'projects',
   'about',
   'skills',
-  'projects',
   'experience',
   'achievements',
   'contact',
 ] as const
 
 export type ContentSectionId = (typeof SECTION_ORDER)[number]
-export type SectionId = 'loading' | ContentSectionId
-
-/** Uppercase nav labels, keyed by section. */
 export const SECTION_LABELS: Record<ContentSectionId, string> = {
-  hero: 'HERO',
-  about: 'ABOUT',
-  skills: 'SKILLS',
-  projects: 'PROJECTS',
-  experience: 'EXPERIENCE',
-  achievements: 'ACHIEVEMENTS',
-  contact: 'CONTACT',
+  hero: 'Home',
+  about: 'About',
+  skills: 'Skills',
+  projects: 'Work',
+  experience: 'Experience',
+  achievements: 'Awards',
+  contact: 'Contact',
 }

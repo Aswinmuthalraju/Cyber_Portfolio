@@ -1,11 +1,10 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
-import { useQualityTier } from '@/hooks/useQualityTier'
 import { useScrollProgress } from '@/hooks/useScrollProgress'
+import { useAppStore } from '@/store/useAppStore'
+import { SECTION_ORDER, type ContentSectionId } from '@/animations/sections'
 import SceneErrorBoundary from '@/components/Scene/SceneErrorBoundary'
 import Nav from '@/components/ui/Nav'
-import Loader from '@/components/ui/Loader'
-import Cursor from '@/components/ui/Cursor'
 import Hero from '@/components/sections/Hero/Hero'
 import About from '@/components/sections/About/About'
 import Skills from '@/components/sections/Skills/Skills'
@@ -18,32 +17,39 @@ import Contact from '@/components/sections/Contact/Contact'
 // is lightweight and never blocks the first paint of text and critical CTAs.
 const SceneCanvas = lazy(() => import('@/components/Scene/SceneCanvas'))
 
+const SECTION_COMPONENTS = {
+  hero: Hero,
+  projects: Projects,
+  about: About,
+  skills: Skills,
+  experience: Experience,
+  achievements: Achievements,
+  contact: Contact,
+} satisfies Record<ContentSectionId, () => React.JSX.Element>
+
 export default function App() {
   useReducedMotion()
-  useQualityTier()
   useScrollProgress()
+  const reducedMotion = useAppStore((state) => state.isReducedMotion)
+  const [sceneEnabled, setSceneEnabled] = useState(true)
+  const showScene = sceneEnabled && !reducedMotion
 
   return (
     <>
-      <SceneErrorBoundary>
-        <Suspense fallback={null}>
-          <SceneCanvas />
-        </Suspense>
-      </SceneErrorBoundary>
-      <Cursor />
-      <Nav />
-      <Loader />
-      {/* pointer-events-none here lets clicks/drags on the empty space around Cyber reach the
-          canvas beneath; each section re-enables pointer-events-auto on its own content column
-          so links/buttons/cards still work normally. */}
-      <main className="relative z-0 pointer-events-none">
-        <Hero />
-        <About />
-        <Skills />
-        <Projects />
-        <Experience />
-        <Achievements />
-        <Contact />
+      <a href="#content" className="skip-link">Skip to content</a>
+      {showScene && (
+        <SceneErrorBoundary>
+          <Suspense fallback={null}>
+            <SceneCanvas />
+          </Suspense>
+        </SceneErrorBoundary>
+      )}
+      <Nav showScene={showScene} canToggleScene={!reducedMotion} onToggleScene={() => setSceneEnabled(!sceneEnabled)} />
+      <main id="content" tabIndex={-1} className="relative z-0 pointer-events-none">
+        {SECTION_ORDER.map((id) => {
+          const Section = SECTION_COMPONENTS[id]
+          return <Section key={id} />
+        })}
       </main>
     </>
   )

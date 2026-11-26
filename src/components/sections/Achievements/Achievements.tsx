@@ -57,8 +57,8 @@ function AchievementCard({ achievement }: { achievement: Achievement }) {
   const isLarge = achievement.size === 'large'
 
   return (
-    <div className={`glass-panel glass-panel-hover flex flex-col p-6 ${isLarge ? 'sm:col-span-2 sm:p-8' : ''}`}>
-      <div className="flex items-start justify-between gap-3">
+    <div className={`glass-panel flex flex-col p-6 ${isLarge ? 'sm:col-span-2 sm:p-8' : ''}`}>
+      <div>
         <span className="inline-flex items-center gap-2">
           <span
             className="flex h-7 w-7 items-center justify-center rounded-lg border"
@@ -69,20 +69,10 @@ function AchievementCard({ achievement }: { achievement: Achievement }) {
           >
             <CategoryIcon category={achievement.category} color={accent} />
           </span>
-          <span className="font-display text-[10px] tracking-[0.25em] uppercase" style={{ color: accent }}>
+          <span className="text-sm" style={{ color: accent }}>
             {achievement.category}
           </span>
         </span>
-
-        {/* Highlight badge derives from the entry's own title, never hardcoded per slot. */}
-        {achievement.title.includes('First Place') && (
-          <span
-            className="rounded-full border px-2.5 py-1 font-display text-[10px] tracking-[0.2em] uppercase"
-            style={{ borderColor: `color-mix(in srgb, ${accent} 45%, transparent)`, color: accent }}
-          >
-            1st Place
-          </span>
-        )}
       </div>
 
       <h3
@@ -98,7 +88,7 @@ function AchievementCard({ achievement }: { achievement: Achievement }) {
 
       {achievement.date && (
         <p
-          className="mt-auto pt-4 font-display text-xs tracking-[0.25em] uppercase"
+          className="mt-auto pt-4 text-sm"
           style={{ color: 'var(--text-meta)' }}
         >
           {achievement.date}
@@ -112,13 +102,12 @@ export default function Achievements() {
   return (
     <section
       id="achievements"
-      data-section="achievements"
-      className="relative flex min-h-screen w-full flex-col justify-start px-6 pt-40 pb-16 pointer-events-none md:justify-center md:py-24 md:px-10"
+      tabIndex={-1}
+      className="site-section"
     >
-      {/* Text left, Cyber's power-pose stage right (framing: 'right'). */}
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 lg:grid-cols-12">
-        <div className="pointer-events-auto lg:col-span-8">
-          <SectionHeader index="06" label="Achievements" title="Achievements" accent="var(--accent-green)" />
+      <div className="section-layout">
+        <div className="section-copy">
+          <SectionHeader title="Achievements" />
 
           <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2">
             {achievements.map((achievement) => (

@@ -1,32 +1,26 @@
 # Aswin Muthalraju — Portfolio
 
-An interactive galaxy portfolio. A 3D character ("Cyber") travels a spline through a WebGL starfield as you scroll, landing in each section with its own animation choreography — built as a single persistent scene behind normal, accessible page content.
-
-## Stack
-
-- **React 19 + TypeScript + Vite** — app shell and build
-- **Three.js via @react-three/fiber + drei** — persistent background scene (starfields, shader nebulae, Milky Way band, shooting stars, the Cyber character)
-- **Lenis** — smooth scrolling, driving all scene state
-- **Zustand** — app state (scroll progress, section, quality tier)
-- **Tailwind CSS 4** — page content styling
-
-## Architecture notes
-
-- One fixed `<Canvas>` renders behind the DOM content; sections are `pointer-events: none` shells with interactive inner columns, so clicks and drags in the empty space reach Cyber.
-- Scroll state flows through the Zustand store, but fast-changing values (`scrollProgress`, `sectionProgress`) are read via `getState()` inside `useFrame`/transient subscriptions — never reactive React subscriptions — so scrolling causes zero React re-renders.
-- A quality tier (`high`/`medium`/`low`) is detected from the GPU and live FPS, scaling star counts, nebula shader cost, pixel ratio, and which character model loads (`public/models/cyber.glb` vs `cyber-mobile.glb`). Reduced-motion preference swaps Lenis for native scrolling and freezes ambient animation.
-- Character animation clips are authored as Blender Actions and exported per-clip into the GLBs; `CyberController` sequences entrance/idle clips per section.
+A React and TypeScript portfolio that opens with selected work and uses Cyber, a 3D character, to guide visitors through the page.
 
 ## Development
 
+Use Node.js 24 and install the locked dependency versions.
+
 ```bash
-npm install
-npm run dev       # local dev server
-npm run build     # typecheck + production build
-npm run preview   # serve the production build
-npm run lint      # oxlint
+npm ci
+npm run dev
+npm run lint
+npm test
+npm run build
+npm run preview
 ```
 
-## Deployment
+## Content and scene
 
-Static build (`dist/`), deployed on Vercel. `vercel.json` sets security headers (CSP, frame/content-type/referrer policies).
+- [Selected work](src/data/projects.ts) lists the featured project first, followed by the other case studies. Each card links to the source and includes a live demo where available.
+- [Section order](src/animations/sections.ts) controls the page layout, navigation, and Cyber spline.
+- [The scroll timeline](src/animations/scrollTimeline.ts) maps native scrolling and measured section boundaries to the active section and spline position. Cyber holds each section’s position and travels as the next section approaches.
+- The camera follows Cyber’s rendered position. Section-specific animation sequences live in [cyberStates.ts](src/components/Cyber/cyberStates.ts). The tests check the authored spline positions and the clips in both model files.
+- The scene loads separately from the content. The 3D toggle, reduced-motion preference, and WebGL fallback all leave navigation, projects, and contact available.
+
+The production build outputs to `dist/`. Vercel headers and static asset caching are configured in [vercel.json](vercel.json).
