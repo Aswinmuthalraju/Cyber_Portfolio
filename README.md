@@ -1,6 +1,6 @@
 # Aswin Muthalraju — Portfolio
 
-A React and TypeScript portfolio that opens with selected work and uses Cyber, a 3D character, to guide visitors through the page.
+A React and TypeScript portfolio that uses Cyber, a 3D character, to guide visitors from the introductory section through selected work and contact.
 
 ## Development
 

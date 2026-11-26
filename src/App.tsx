@@ -5,6 +5,7 @@ import { useAppStore } from '@/store/useAppStore'
 import { SECTION_ORDER, type ContentSectionId } from '@/animations/sections'
 import SceneErrorBoundary from '@/components/Scene/SceneErrorBoundary'
 import Nav from '@/components/ui/Nav'
+import Cursor from '@/components/ui/Cursor'
 import Hero from '@/components/sections/Hero/Hero'
 import About from '@/components/sections/About/About'
 import Skills from '@/components/sections/Skills/Skills'
@@ -45,7 +46,8 @@ export default function App() {
         </SceneErrorBoundary>
       )}
       <Nav showScene={showScene} canToggleScene={!reducedMotion} onToggleScene={() => setSceneEnabled(!sceneEnabled)} />
-      <main id="content" tabIndex={-1} className="relative z-0 pointer-events-none">
+      <Cursor />
+      <main id="content" tabIndex={-1} data-scene={!reducedMotion} className="relative z-0 pointer-events-none">
         {SECTION_ORDER.map((id) => {
           const Section = SECTION_COMPONENTS[id]
           return <Section key={id} />

@@ -510,8 +510,8 @@ export default function CyberController({ character: groupRef, modelPath }: { ch
       model.quaternion.slerp(_targetQuat, 1 - Math.exp(-ROTATION_DAMP * delta))
     }
 
-    const targetScale =
-      scaleForSection(section) * (isNarrowViewport(size.width, size.height) ? MOBILE_SCALE_FACTOR : 1)
+    const narrow = isNarrowViewport(size.width, size.height)
+    const targetScale = narrow && section === 'contact' ? 0.74 : scaleForSection(section) * (narrow ? MOBILE_SCALE_FACTOR : 1)
     const s = THREE.MathUtils.damp(model.scale.x, targetScale, SCALE_DAMP, delta)
     model.scale.setScalar(s)
 

@@ -17,8 +17,8 @@ export default function CameraRig({ character }: { character: RefObject<Group | 
 
     const { side, bias = 2.15, lookYAdjust = 0 } = SECTION_FRAMING[useAppStore.getState().currentSection]
     const aspectScale = Math.min(1.25, size.width / Math.max(1, size.height) / 1.6)
-    const x = narrow ? 0 : (side === 'right' ? -bias : bias) * aspectScale
-    const y = narrow ? -0.7 : 1.2 + lookYAdjust
+    const x = narrow || side === 'center' ? 0 : (side === 'right' ? -bias : bias) * aspectScale
+    const y = narrow ? -0.88 + Math.max(0, 520 - size.height) * 0.005 : 1.2 + lookYAdjust
     const z = narrow ? 7.4 : 5.6
     const alpha = initialized.current ? 1 - Math.exp(-4 * Math.min(delta, 0.05)) : 1
 

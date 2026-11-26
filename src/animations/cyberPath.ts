@@ -9,9 +9,9 @@ export type { ContentSectionId } from './sections.ts'
 
 const ANCHOR_POINTS: Record<ContentSectionId, THREE.Vector3Tuple> = {
   hero: [1.6, 0.4, 0],
-  projects: [1.2, -0.1, -6],
-  about: [-1.4, 0.1, -13],
-  skills: [1.3, 0.6, -20],
+  about: [-1.4, 0.1, -6],
+  skills: [1.3, 0.6, -13],
+  projects: [1.2, -0.1, -20],
   experience: [-1.5, -0.6, -28],
   achievements: [1.1, 0.3, -35],
   contact: [0, 0.3, -42],
@@ -41,7 +41,7 @@ export const SECTION_FRAMING: Record<ContentSectionId, SectionFraming> = {
   projects: { side: 'right', bias: 2.75, lookYAdjust: 0.05 },
   experience: { side: 'left', bias: 2.7 },
   achievements: { side: 'right', bias: 2.85, lookYAdjust: 0.1 },
-  contact: { side: 'right', bias: 2.05, lookYAdjust: 0.2 },
+  contact: { side: 'center', lookYAdjust: -1.9 },
 }
 
 /**
@@ -74,7 +74,7 @@ export const SECTION_SCALE: Record<ContentSectionId, number> = {
   projects: 1.28,
   experience: 1.26,
   achievements: 1.28,
-  contact: 1.25,
+  contact: 0.6,
 }
 
 const curvePoints = SECTION_ORDER.map((id) => new THREE.Vector3(...ANCHOR_POINTS[id]))

@@ -3,18 +3,23 @@ import type { ContentSectionId } from './sections'
 interface SectionPosition {
   id: ContentSectionId
   top: number
+  contentTop?: number
 }
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value))
 
-export function measureTimeline(sections: SectionPosition[], viewportHeight: number, maxScroll: number) {
+export function measureTimeline(sections: SectionPosition[], viewportHeight: number, maxScroll: number, headerHeight = 0) {
   return {
     sections,
     viewportHeight,
     maxScroll,
-    starts: sections.map(({ top }, index) =>
-      index === 0 ? 0 : Math.min(maxScroll, Math.max(0, top - viewportHeight * 0.38)),
-    ),
+    starts: sections.map(({ top, contentTop = top }, index) => {
+      if (index === 0) return 0
+      // On stacked layouts the stage is part of the section's padding. Wait for its content
+      // to enter view, while keeping native fragment targets inside the active section.
+      const start = Math.min(top - headerHeight, Math.max(top - viewportHeight * 0.38, contentTop - viewportHeight * 0.62))
+      return Math.min(maxScroll, Math.max(0, start))
+    }),
   }
 }
 

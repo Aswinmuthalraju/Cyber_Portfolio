@@ -33,3 +33,10 @@ test('measuring a shortened page keeps the final section and progress reachable'
   assert.equal(state.sectionProgress, 1)
   assert.equal(state.pathProgress, 1)
 })
+
+test('portrait stage padding keeps the current section active until the next copy enters view', () => {
+  const portrait = sections.map((section) => ({ ...section, contentTop: section.top + 310 }))
+  const timeline = measureTimeline(portrait, 760, 2600, 72)
+  assert.equal(readTimeline(timeline, 730).currentSection, 'hero')
+  assert.equal(readTimeline(timeline, 928).currentSection, 'projects')
+})

@@ -45,8 +45,8 @@ function ActiveScene({ initialTier }: { initialTier: QualityTier }) {
           useAppStore.getState().setLoaded(false)
           setLost(true)
         }} />
-        <color attach="background" args={['#080b18']} />
-        <fog attach="fog" args={['#080b18', 220, 680]} />
+        <color attach="background" args={['#050611']} />
+        <fog attach="fog" args={['#050611', 220, 680]} />
         <ambientLight intensity={0.5} color="#5a4fae" />
         <hemisphereLight args={['#8fb4ff', '#0a0d24', 0.55]} />
         <directionalLight position={[4, 6, 6]} intensity={1.8} color="#c9d8ff" />
