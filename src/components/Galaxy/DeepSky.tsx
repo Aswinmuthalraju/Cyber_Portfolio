@@ -42,7 +42,7 @@ const _forward = new THREE.Vector3()
  * every pixel, so its value lands on the whole image at once. At 0.5 the frame washed out to a
  * flat teal haze with the stars barely visible; the useful range is roughly 0.08-0.16.
  */
-const SKY_OPACITY = 0.13
+const SKY_OPACITY = 0.16
 
 export default function DeepSky({
   opacity = SKY_OPACITY,

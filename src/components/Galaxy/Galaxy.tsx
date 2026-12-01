@@ -5,6 +5,7 @@ import { useAppStore } from '@/store/useAppStore'
 import { FarStarfield, MidStarfield, NearStarfield } from './Starfield'
 import Nebula from './Nebula'
 import type { NebulaProps } from './Nebula'
+import DeepSky from './DeepSky'
 import MilkyWayBand from './MilkyWayBand'
 import Particles from './Particles'
 import ShootingStars from './ShootingStars'
@@ -27,9 +28,9 @@ interface TierCounts {
 }
 
 const TIER_COUNTS: Record<QualityTier, TierCounts> = {
-  high: { far: 4000, mid: 1500, near: 400, dust: 400 },
-  medium: { far: 2000, mid: 800, near: 200, dust: 200 },
-  low: { far: 1200, mid: 400, near: 0, dust: 0 },
+  high: { far: 6200, mid: 2200, near: 520, dust: 400 },
+  medium: { far: 3600, mid: 1200, near: 280, dust: 200 },
+  low: { far: 2400, mid: 760, near: 100, dust: 0 },
 }
 
 /**
@@ -91,22 +92,22 @@ interface NebulaLayout {
 const NEBULA_LAYOUT: NebulaLayout[] = [
   // Violet — far left, high. Carries the left edge of the right-biased sections (hero, skills,
   // projects, achievements).
-  { u: -1.18, v: 0.78, depth: 330, sizeK: 1.55, colorA: '#180A38', colorB: '#5B2BD6', colorC: '#C79BFF', opacity: 0.2 },
+  { u: -1.18, v: 0.78, depth: 330, sizeK: 1.55, colorA: '#180A38', colorB: '#5B2BD6', colorC: '#C79BFF', opacity: 0.22 },
   // Teal — far left, mid height. Closes the gap between the high and low left clouds.
-  { u: -0.98, v: 0.02, depth: 310, sizeK: 1.5, colorA: '#04202B', colorB: '#128FA8', colorC: '#6FF2FF', opacity: 0.22 },
+  { u: -0.98, v: 0.02, depth: 310, sizeK: 1.5, colorA: '#04202B', colorB: '#128FA8', colorC: '#6FF2FF', opacity: 0.24 },
   // Magenta — left, low, nearest the camera.
-  { u: -0.68, v: -0.6, depth: 285, sizeK: 1.35, colorA: '#26061E', colorB: '#C0248C', colorC: '#FF86DC', opacity: 0.22 },
+  { u: -0.68, v: -0.6, depth: 285, sizeK: 1.35, colorA: '#26061E', colorB: '#C0248C', colorC: '#FF86DC', opacity: 0.25 },
   // Cyan — left of centre, high.
-  { u: -0.4, v: 1.0, depth: 400, sizeK: 1.4, colorA: '#04202F', colorB: '#1782B8', colorC: '#7FE6FF', opacity: 0.17 },
+  { u: -0.4, v: 1.0, depth: 400, sizeK: 1.4, colorA: '#04202F', colorB: '#1782B8', colorC: '#7FE6FF', opacity: 0.2 },
   // Deep blue — centre, furthest back: the sky behind everything else.
-  { u: 0.1, v: -0.4, depth: 440, sizeK: 1.55, colorA: '#07132F', colorB: '#2555C8', colorC: '#8FB8FF', opacity: 0.16 },
+  { u: 0.1, v: -0.4, depth: 440, sizeK: 1.55, colorA: '#07132F', colorB: '#2555C8', colorC: '#8FB8FF', opacity: 0.19 },
   // Ember — right of centre, high. Warm counterweight to all the violet.
-  { u: 0.6, v: 0.8, depth: 360, sizeK: 1.35, colorA: '#26100A', colorB: '#C2551B', colorC: '#FFC07A', opacity: 0.2 },
+  { u: 0.6, v: 0.8, depth: 360, sizeK: 1.35, colorA: '#26100A', colorB: '#C2551B', colorC: '#FFC07A', opacity: 0.23 },
   // Emerald — right, low, deep. The coolest note.
-  { u: 1.05, v: -0.3, depth: 470, sizeK: 1.45, colorA: '#03201A', colorB: '#0E9E78', colorC: '#74FFCC', opacity: 0.17 },
+  { u: 1.05, v: -0.3, depth: 470, sizeK: 1.45, colorA: '#03201A', colorB: '#0E9E78', colorC: '#74FFCC', opacity: 0.2 },
   // Violet again — far right, closing the comb for the left-biased sections (about, experience)
   // whose window swings furthest right.
-  { u: 1.5, v: 0.6, depth: 390, sizeK: 1.4, colorA: '#1B0B33', colorB: '#6B34C4', colorC: '#B98BFF', opacity: 0.18 },
+  { u: 1.5, v: 0.6, depth: 390, sizeK: 1.4, colorA: '#1B0B33', colorB: '#6B34C4', colorC: '#B98BFF', opacity: 0.21 },
 ]
 
 /** Frame-relative layout -> world placement, using the camera's real fov and aspect. */
@@ -184,6 +185,7 @@ export default function Galaxy({ qualityTier, reducedMotion = false, nebulaLayou
 
   return (
     <group>
+      <DeepSky reducedMotion={reducedMotion} qualityTier={qualityTier} />
       <FarStarfield count={counts.far} reducedMotion={reducedMotion} />
       <MidStarfield count={counts.mid} reducedMotion={reducedMotion} />
       {counts.near > 0 && <NearStarfield count={counts.near} reducedMotion={reducedMotion} />}

@@ -19,7 +19,7 @@ export default function MilkyWayBand({
   width = 150,
   angle = -38,
   position = [0, 20, -260],
-  opacity = 0.3,
+  opacity = 0.46,
   reducedMotion = false,
   qualityTier = 'high',
 }: MilkyWayBandProps) {
@@ -31,9 +31,9 @@ export default function MilkyWayBand({
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uColorA: { value: new THREE.Color('#2B1470') },
-      uColorB: { value: new THREE.Color('#7C5CFF') },
-      uColorC: { value: new THREE.Color('#9BE9FF') },
+      uColorA: { value: new THREE.Color('#35156F') },
+      uColorB: { value: new THREE.Color('#9A57EF') },
+      uColorC: { value: new THREE.Color('#B6F3FF') },
       uOpacity: { value: opacity },
     }),
     [opacity],

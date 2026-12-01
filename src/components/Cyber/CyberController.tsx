@@ -47,8 +47,6 @@ const RIGHT = new THREE.Vector3(1, 0, 0)
 const ZERO = new THREE.Vector3(0, 0, 0)
 const _targetQuat = new THREE.Quaternion()
 const _forwardOffsetQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, MODEL_FORWARD_OFFSET, 0))
-const _lookMatrix = new THREE.Matrix4()
-const _forwardPoint = new THREE.Vector3()
 const _dragYawQuat = new THREE.Quaternion()
 const _dragPitchQuat = new THREE.Quaternion()
 const _sectionYawQuat = new THREE.Quaternion()
@@ -106,7 +104,6 @@ export default function CyberController({ character: groupRef, motionProgressRef
 
   const activePointer = useRef<number | null>(null)
   const traveling = useRef(false)
-  const travelDirection = useRef(1)
   const previousRequest = useRef(useAppStore.getState().reactionRequest)
 
   const crossfadeTo = useCallback((clip: CyberClip) => {
@@ -212,6 +209,13 @@ export default function CyberController({ character: groupRef, motionProgressRef
           root: groupRef.current,
           getActiveClip: () => activeClipRef.current,
           getSequence: () => [...sequenceRef.current],
+          getMotionState: () => ({
+            section: useAppStore.getState().currentSection,
+            targetProgress: useAppStore.getState().pathProgress,
+            motionProgress: motionProgressRef.current,
+            direction: useAppStore.getState().scrollDirection,
+            traveling: traveling.current,
+          }),
           getWeights: () =>
             Object.fromEntries(
               Object.entries(actionsRef.current).map(([k, a]) => [k, a ? +a.getEffectiveWeight().toFixed(3) : 0]),
@@ -273,7 +277,7 @@ export default function CyberController({ character: groupRef, motionProgressRef
         }
       }
     },
-    [groupRef],
+    [groupRef, motionProgressRef],
   )
 
   const triggerReaction = useCallback(() => {
@@ -407,11 +411,10 @@ export default function CyberController({ character: groupRef, motionProgressRef
     const difference = target - previous
     const progress = Math.abs(difference) < 0.0001 ? target : THREE.MathUtils.damp(previous, target, PATH_DAMP, delta)
     motionProgressRef.current = progress
-    const { position, tangent } = sampleCyberPath(progress)
+    const { position } = sampleCyberPath(progress)
     group.position.copy(position)
     const inTransit = Math.abs(difference) > (traveling.current ? TRAVEL_END : TRAVEL_START)
     traveling.current = inTransit
-    if (inTransit) travelDirection.current = Math.sign(difference)
 
     const now = performance.now()
     if (prevSectionRef.current !== section) {
@@ -501,22 +504,11 @@ export default function CyberController({ character: groupRef, motionProgressRef
       }
       // dragActiveRef case: rotation is already applied directly by the pointermove listener.
     } else {
-      // SLIDE is deliberately excluded even though it's a directional-looking clip: once
-      // scroll-scrubbed (see scrollBoundIdle above) it's Experience's whole resting pose, not a
-      // brief pass-through like TRAVEL/FLIP — facing the path tangent pointed Cyber's back at
-      // the camera for the entire section (the spline runs mostly along -Z, near-parallel to
-      // the camera's view axis). Facing the camera like every other section's idle reads far
-      // better and isn't in tension with a scroll-scrubbed "sliding down a rail" pose.
-      const isDirectional = desired === 'TRAVEL'
-      if (isDirectional && tangent.lengthSq() > 0.0001) {
-        _forwardPoint.copy(group.position).addScaledVector(tangent, travelDirection.current)
-        _lookMatrix.lookAt(group.position, _forwardPoint, UP)
-        _targetQuat.setFromRotationMatrix(_lookMatrix).multiply(_forwardOffsetQuat)
-      } else {
-        _targetQuat.copy(_settledQuat)
-        if (cfg.settledYawOffset) {
-          _targetQuat.premultiply(_sectionYawQuat.setFromAxisAngle(UP, cfg.settledYawOffset))
-        }
+      // Keep Cyber oriented toward the viewer while the outer group follows the spline. Facing
+      // the path tangent during TRAVEL turns his back whenever the curve heads away from camera.
+      _targetQuat.copy(_settledQuat)
+      if (cfg.settledYawOffset) {
+        _targetQuat.premultiply(_sectionYawQuat.setFromAxisAngle(UP, cfg.settledYawOffset))
       }
       model.quaternion.slerp(_targetQuat, 1 - Math.exp(-ROTATION_DAMP * delta))
     }

@@ -155,34 +155,32 @@ h2 {
 
 .skip-link:focus { transform: none; }
 
-.galaxy-backdrop {
+.procedural-backdrop {
   position: fixed;
   inset: 0;
   background:
-    linear-gradient(90deg, rgb(5 6 17 / 38%), rgb(5 6 17 / 12%) 54%, rgb(5 6 17 / 28%)),
-    url('/sky/milky-way-wide.webp') center / cover;
+    radial-gradient(ellipse 74% 35% at 54% 51%, rgb(67 54 184 / 12%), transparent 76%),
+    radial-gradient(ellipse 48% 40% at 20% 68%, rgb(16 138 190 / 8%), transparent 78%),
+    radial-gradient(ellipse 44% 32% at 86% 34%, rgb(132 52 178 / 8%), transparent 78%),
+    var(--void);
   pointer-events: none;
 }
 
-@media (aspect-ratio < 1/1) {
-  .galaxy-backdrop {
-    background:
-      linear-gradient(rgb(5 6 17 / 12%), rgb(5 6 17 / 22%) 42%, rgb(5 6 17 / 40%)),
-      url('/sky/milky-way-portrait.webp') center / cover;
-  }
+.procedural-backdrop::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  opacity: .5;
+  background-image:
+    radial-gradient(1px 1px at 9% 17%, rgb(220 235 255 / 75%) 99%, transparent),
+    radial-gradient(1px 1px at 18% 73%, rgb(136 218 255 / 85%) 99%, transparent),
+    radial-gradient(1px 1px at 32% 35%, rgb(255 255 255 / 80%) 99%, transparent),
+    radial-gradient(1px 1px at 44% 82%, rgb(175 167 255 / 80%) 99%, transparent),
+    radial-gradient(1px 1px at 57% 21%, rgb(215 230 255 / 78%) 99%, transparent),
+    radial-gradient(1px 1px at 69% 61%, rgb(255 255 255 / 78%) 99%, transparent),
+    radial-gradient(1px 1px at 82% 15%, rgb(158 213 255 / 80%) 99%, transparent),
+    radial-gradient(1px 1px at 93% 79%, rgb(224 216 255 / 78%) 99%, transparent);
 }
-
-.sky-credit {
-  position: relative;
-  max-width: 80rem;
-  margin: 0 auto;
-  padding: 0 1.5rem 1.25rem;
-  color: var(--text-meta);
-  text-align: right;
-  font-size: .75rem;
-}
-
-.sky-credit a { pointer-events: auto; text-decoration: underline; text-underline-offset: .2em; }
 
 .scene-layer {
   position: fixed;

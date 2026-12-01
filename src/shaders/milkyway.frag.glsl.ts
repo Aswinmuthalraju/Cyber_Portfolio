@@ -44,15 +44,30 @@ void main() {
   // dust lanes reuse the warp field rather than sampling their own.
   vec2 w = vec2(fbm(flow), fbm(flow + vec2(3.1, 7.4)));
   float n = fbm(flow + 1.6 * w);
-  float dust = smoothstep(-0.15, 0.45, w.y);
+  float fineCloud = fbm(flow * 2.8 + 3.7 * w);
+  float dust = smoothstep(-0.1, 0.5, w.y + (fineCloud - 0.5) * 0.5);
 
-  float spine = envelope * (0.55 + 0.65 * (n * 0.5 + 0.5));
-  spine *= 1.0 - 0.5 * dust; // dark dust lanes cutting across the core
+  // Layer broad gas, fine cloud structure, and broken dust lanes instead of a smooth neon stripe.
+  float spine = envelope * (0.38 + 0.72 * (n * 0.5 + 0.5));
+  spine *= 0.72 + 0.5 * fineCloud;
+  spine *= 1.0 - 0.46 * dust;
 
   vec3 col = mix(uColorA, uColorB, smoothstep(0.06, 0.55, spine));
   col = mix(col, uColorC, smoothstep(0.45, 1.15, spine));
+  col *= 1.8;
 
-  float alpha = spine * uOpacity;
+  // Small warm stars live inside the galactic plane. A seeded jitter keeps them irregular rather
+  // than forming a visible grid; their low brightness lets the foreground star shells stay clear.
+  vec2 starGrid = flow * vec2(68.0, 48.0);
+  vec2 cell = floor(starGrid);
+  vec2 starPosition = vec2(hash12(cell + 4.1), hash12(cell + 19.7));
+  float starDistance = length(fract(starGrid) - starPosition);
+  float starChance = smoothstep(0.68, 0.97, hash12(cell + 31.9));
+  float embeddedStar = (1.0 - smoothstep(0.022, 0.075, starDistance)) * starChance * envelope;
+  vec3 starTint = mix(vec3(0.44, 0.6, 1.0), vec3(1.0, 0.74, 0.48), hash12(cell + 55.3));
+  col += starTint * embeddedStar * 1.3;
+
+  float alpha = spine * uOpacity + embeddedStar * 0.65;
 
   float dither = ditherLSB(gl_FragCoord.xy, 13.7);
   alpha += dither;

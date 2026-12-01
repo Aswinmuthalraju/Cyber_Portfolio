@@ -8,13 +8,7 @@ import Button from './Button'
 /** Spring-ish overshoot for the sliding active indicator. */
 const SPRING_EASE = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
 
-interface NavProps {
-  showScene: boolean
-  canToggleScene: boolean
-  onToggleScene: () => void
-}
-
-export default function Nav({ showScene, canToggleScene, onToggleScene }: NavProps) {
+export default function Nav() {
   const currentSection = useAppStore((s) => s.currentSection)
   const progressBarRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
@@ -151,17 +145,6 @@ export default function Nav({ showScene, canToggleScene, onToggleScene }: NavPro
             <Button href="#contact" className="!px-4 !py-1.5 !text-[10px]">Contact</Button>
           </div>
 
-          {canToggleScene && (
-            <button
-              type="button"
-              aria-label="Interactive 3D"
-              aria-pressed={showScene}
-              onClick={onToggleScene}
-              className="inline-flex size-11 items-center justify-center rounded-full border border-white/15 bg-void-2/70 font-display text-[11px] tracking-wider text-[color:var(--text-meta)] backdrop-blur-md hover:border-accent-cyan/50 aria-pressed:text-accent-cyan"
-            >
-              3D
-            </button>
-          )}
           <button
             type="button"
             ref={menuButtonRef}

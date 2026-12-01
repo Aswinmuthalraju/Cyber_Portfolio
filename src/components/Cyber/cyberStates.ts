@@ -70,7 +70,7 @@ export const SECTION_CYBER_CONFIG: Record<ContentSectionId, SectionCyberConfig> 
   },
   contact: {
     idleClip: 'IDLE_FLOAT',
-    forwardArrival: ['BOW'],
+    forwardArrival: ['GOODBYE_WAVE'],
     reverseArrival: ['GOODBYE_WAVE'],
     transitClip: 'TRAVEL',
   },

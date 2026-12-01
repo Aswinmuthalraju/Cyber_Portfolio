@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { useScrollProgress } from '@/hooks/useScrollProgress'
 import { useAppStore } from '@/store/useAppStore'
@@ -32,12 +32,11 @@ export default function App() {
   useReducedMotion()
   useScrollProgress()
   const reducedMotion = useAppStore((state) => state.isReducedMotion)
-  const [sceneEnabled, setSceneEnabled] = useState(true)
-  const showScene = sceneEnabled && !reducedMotion
+  const showScene = !reducedMotion
 
   return (
     <>
-      <div className="galaxy-backdrop" aria-hidden="true" />
+      <div className="procedural-backdrop" aria-hidden="true" />
       <a href="#content" className="skip-link">Skip to content</a>
       {showScene && (
         <SceneErrorBoundary>
@@ -46,7 +45,7 @@ export default function App() {
           </Suspense>
         </SceneErrorBoundary>
       )}
-      <Nav showScene={showScene} canToggleScene={!reducedMotion} onToggleScene={() => setSceneEnabled(!sceneEnabled)} />
+      <Nav />
       <Cursor />
       <main id="content" tabIndex={-1} data-scene={!reducedMotion} className="relative z-0 pointer-events-none">
         {SECTION_ORDER.map((id) => {
@@ -54,10 +53,6 @@ export default function App() {
           return <Section key={id} />
         })}
       </main>
-      <footer className="sky-credit">
-        Milky Way photo by <a href="https://www.eso.org/public/images/eso0932a/">ESO/S. Brunier</a>
-        {' · '}<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
-      </footer>
     </>
   )
 }
