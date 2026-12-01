@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { cyberSpline, sampleCyberPath, sectionAnchorT } from '../src/animations/cyberPath.ts'
+import { cyberSpline, sampleCyberFraming, sampleCyberPath, sectionAnchorT } from '../src/animations/cyberPath.ts'
 import { SECTION_ORDER } from '../src/animations/sections.ts'
 import { SECTION_CYBER_CONFIG } from '../src/components/Cyber/cyberStates.ts'
 
@@ -11,6 +11,23 @@ test('every section maps to its authored spline anchor', () => {
     const distance = sampleCyberPath(t).position.distanceTo(cyberSpline.getPoint(t))
     assert.ok(distance < 1e-6, `${section} misses its anchor by ${distance}`)
   }
+})
+
+test('desktop framing slides across the same path on either side of a section boundary', () => {
+  const start = sectionAnchorT('hero')
+  const end = sectionAnchorT('about')
+  const halfway = (start + end) / 2
+  const before = sampleCyberFraming(end - 0.0001, false)
+  const after = sampleCyberFraming(end + 0.0001, false)
+  assert.ok(sampleCyberFraming(start, false).x < 0)
+  assert.ok(sampleCyberFraming(end, false).x > 0)
+  assert.ok(Math.abs(before.x - after.x) < 0.01)
+  assert.ok(sampleCyberFraming(halfway, false).scale < sampleCyberFraming(start, false).scale)
+})
+
+test('portrait framing stays centered and blends to the contact scale', () => {
+  assert.equal(sampleCyberFraming(0.43, true).x, 0)
+  assert.ok(Math.abs(sampleCyberFraming(0.999, true).scale - sampleCyberFraming(1, true).scale) < 0.01)
 })
 
 for (const filename of ['cyber.glb', 'cyber-mobile.glb']) {

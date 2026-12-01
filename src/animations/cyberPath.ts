@@ -112,6 +112,32 @@ export function sampleCyberPath(t: number): CyberTransformSample {
   return sample
 }
 
-export function scaleForSection(section: ContentSectionId, blend = 1): number {
-  return THREE.MathUtils.lerp(SECTION_SCALE.hero, SECTION_SCALE[section], blend)
+function desktopPan(section: ContentSectionId) {
+  const { side, bias = 2.15 } = SECTION_FRAMING[section]
+  return side === 'center' ? 0 : side === 'right' ? -bias : bias
+}
+
+export function sampleCyberFraming(t: number, narrow: boolean) {
+  const index = THREE.MathUtils.clamp(t, 0, 1) * (SECTION_ORDER.length - 1)
+  const first = Math.floor(index)
+  const from = SECTION_ORDER[first]
+  const to = SECTION_ORDER[Math.min(first + 1, SECTION_ORDER.length - 1)]
+  const blend = index - first
+  const lerp = THREE.MathUtils.lerp
+
+  if (narrow) {
+    const fromScale = from === 'contact' ? 0.74 : SECTION_SCALE[from] * 0.62
+    const toScale = to === 'contact' ? 0.74 : SECTION_SCALE[to] * 0.62
+    return { x: 0, y: -0.88, scale: lerp(fromScale, toScale, blend) }
+  }
+
+  const fromX = desktopPan(from)
+  const toX = desktopPan(to)
+  // A shallow arc keeps Cyber above the copy when a section swaps the text and character sides.
+  const arc = fromX * toX < 0 ? Math.sin(Math.PI * blend) ** 2 : 0
+  return {
+    x: lerp(fromX, toX, blend),
+    y: 1.2 + lerp(SECTION_FRAMING[from].lookYAdjust ?? 0, SECTION_FRAMING[to].lookYAdjust ?? 0, blend) - arc * 0.9,
+    scale: lerp(SECTION_SCALE[from], SECTION_SCALE[to], blend) * (1 - arc * 0.19),
+  }
 }

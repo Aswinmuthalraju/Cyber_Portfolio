@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useAppStore } from '@/store/useAppStore'
 import {
   sampleCyberPath,
-  scaleForSection,
+  sampleCyberFraming,
   isNarrowViewport,
   type ContentSectionId,
 } from '@/animations/cyberPath'
@@ -13,15 +13,10 @@ import { SECTION_CYBER_CONFIG, ONE_SHOT_ENTRANCE } from './cyberStates'
 import Cyber from './Cyber'
 import CyberInteraction from './CyberInteraction'
 
-const POSITION_DAMP = 4.5
+const PATH_DAMP = 5.4
 const ROTATION_DAMP = 5
-const SCALE_DAMP = 5
-/** Pairs with CameraRig's narrow framing (see isNarrowViewport): a narrow screen has no side
- * column to keep clear, so the copy runs full width and Cyber has to sit clear of it ABOVE rather
- * than beside it. That leaves far less room than the desktop sizing pass assumes, so the
- * SECTION_SCALE values get scaled down here. 0.95 was barely a reduction at all and left him
- * rendered straight over the hero heading on a phone. */
-const MOBILE_SCALE_FACTOR = 0.62
+const TRAVEL_START = 0.007
+const TRAVEL_END = 0.0025
 /**
  * Maps the model's authored front axis onto three.js's lookAt convention (local -Z = forward).
  * Verified empirically against the real exported GLB via rendered screenshots — see
@@ -68,7 +63,11 @@ const _settledQuat = new THREE.Quaternion()
 const _box = new THREE.Box3()
 const _corner = new THREE.Vector3()
 
-export default function CyberController({ character: groupRef, modelPath }: { character: RefObject<THREE.Group | null>; modelPath: string }) {
+export default function CyberController({ character: groupRef, motionProgressRef, modelPath }: {
+  character: RefObject<THREE.Group | null>
+  motionProgressRef: RefObject<number | null>
+  modelPath: string
+}) {
   const { camera, size } = useThree()
   /** Inner group: per-section scale + facing/drag rotation + the model itself. */
   const modelRef = useRef<THREE.Group>(null)
@@ -84,9 +83,9 @@ export default function CyberController({ character: groupRef, modelPath }: { ch
   const currentReactionClipRef = useRef<CyberClip>('CLICK_REACT')
   const visitedEntranceRef = useRef<Partial<Record<ContentSectionId, true>>>({})
   const prevSectionRef = useRef<ContentSectionId | null>(null)
-  const sectionEnterTimeRef = useRef(0)
-  /** Delayed entrances start after the first rendered frame in their section. */
-  const pendingArrivalRef = useRef<{ sequence: CyberClip[]; delayMs: number; startedAtMs: number } | null>(
+  const clipStartedAt = useRef(0)
+  /** Delayed entrances start once Cyber settles into frame. */
+  const pendingArrivalRef = useRef<{ sequence: CyberClip[]; delayMs: number; startedAtMs: number | null } | null>(
     null,
   )
   const emissiveMatsRef = useRef<{ mat: THREE.MeshStandardMaterial; base: number }[]>([])
@@ -106,7 +105,8 @@ export default function CyberController({ character: groupRef, modelPath }: { ch
   const inertiaVelocityRef = useRef({ yaw: 0, pitch: 0 })
 
   const activePointer = useRef<number | null>(null)
-  const positionInitialized = useRef(false)
+  const traveling = useRef(false)
+  const travelDirection = useRef(1)
   const previousRequest = useRef(useAppStore.getState().reactionRequest)
 
   const crossfadeTo = useCallback((clip: CyberClip) => {
@@ -140,6 +140,7 @@ export default function CyberController({ character: groupRef, modelPath }: { ch
       }
     }
     activeClipRef.current = clip
+    clipStartedAt.current = performance.now()
   }, [])
 
   const cameraRef = useRef(camera)
@@ -182,7 +183,7 @@ export default function CyberController({ character: groupRef, modelPath }: { ch
         const finished = Object.entries(actionsRef.current).find(([, a]) => a === e.action)?.[0] as
           | CyberClip
           | undefined
-        if (!finished) return
+        if (!finished || finished !== activeClipRef.current) return
 
         // NOTE: activeClipRef must keep pointing at the finished clip — it's what the next
         // crossfadeTo fades out, and it stops an identical desired clip (e.g. POINT finishing
@@ -192,6 +193,8 @@ export default function CyberController({ character: groupRef, modelPath }: { ch
         }
         if (sequenceRef.current.length && finished === sequenceRef.current[0]) {
           sequenceRef.current = sequenceRef.current.slice(1)
+          const section = prevSectionRef.current
+          if (section && ONE_SHOT_ENTRANCE[section] && finished === 'LAND') visitedEntranceRef.current[section] = true
         }
       }
       onFinishedHandlerRef.current = onFinished
@@ -390,7 +393,7 @@ export default function CyberController({ character: groupRef, modelPath }: { ch
   }, [triggerReaction, triggerFlip])
 
   useFrame((_, rawDelta) => {
-    const delta = Math.min(rawDelta, 1 / 30)
+    const delta = Math.min(rawDelta, 0.05)
     const state = useAppStore.getState()
     const group = groupRef.current
     const model = modelRef.current
@@ -399,19 +402,22 @@ export default function CyberController({ character: groupRef, modelPath }: { ch
 
     const section = state.currentSection
     const cfg = SECTION_CYBER_CONFIG[section]
-    const { position, tangent } = sampleCyberPath(state.pathProgress)
-    if (!positionInitialized.current) {
-      group.position.copy(position)
-      positionInitialized.current = true
-    } else {
-      group.position.lerp(position, 1 - Math.exp(-POSITION_DAMP * delta))
-    }
-    const inTransit = group.position.distanceToSquared(position) > 0.04
+    const target = state.pathProgress
+    const previous = motionProgressRef.current ?? target
+    const difference = target - previous
+    const progress = Math.abs(difference) < 0.0001 ? target : THREE.MathUtils.damp(previous, target, PATH_DAMP, delta)
+    motionProgressRef.current = progress
+    const { position, tangent } = sampleCyberPath(progress)
+    group.position.copy(position)
+    const inTransit = Math.abs(difference) > (traveling.current ? TRAVEL_END : TRAVEL_START)
+    traveling.current = inTransit
+    if (inTransit) travelDirection.current = Math.sign(difference)
 
+    const now = performance.now()
     if (prevSectionRef.current !== section) {
-      const now = performance.now()
-      const arrival = state.scrollDirection === 'down' ? cfg.forwardArrival : cfg.reverseArrival
-      const seen = ONE_SHOT_ENTRANCE[section] && visitedEntranceRef.current[section]
+      const forward = state.scrollDirection === 'down'
+      const arrival = forward ? cfg.forwardArrival : cfg.reverseArrival
+      const seen = forward && ONE_SHOT_ENTRANCE[section] && visitedEntranceRef.current[section]
       const entrance = seen ? [] : arrival
       const delayMs = cfg.arrivalDelayMs ?? 0
       if (tapTimerRef.current !== null) window.clearTimeout(tapTimerRef.current)
@@ -419,18 +425,22 @@ export default function CyberController({ character: groupRef, modelPath }: { ch
       lastTapTimeRef.current = 0
       clickPlayingRef.current = false
       pendingArrivalRef.current = delayMs > 0 && entrance.length
-        ? { sequence: entrance, delayMs, startedAtMs: now }
+        ? { sequence: entrance, delayMs, startedAtMs: null }
         : null
       sequenceRef.current = pendingArrivalRef.current ? [] : entrance
-      visitedEntranceRef.current[section] = true
-      sectionEnterTimeRef.current = now
       prevSectionRef.current = section
     }
 
     const pending = pendingArrivalRef.current
-    if (pending && performance.now() - pending.startedAtMs >= pending.delayMs) {
-      sequenceRef.current = pending.sequence
-      pendingArrivalRef.current = null
+    if (pending) {
+      if (inTransit) pending.startedAtMs = null
+      else {
+        pending.startedAtMs ??= now
+        if (now - pending.startedAtMs >= pending.delayMs) {
+          sequenceRef.current = pending.sequence
+          pendingArrivalRef.current = null
+        }
+      }
     }
 
     // A queued clip missing from the loaded GLB would never fire 'finished' and would stall
@@ -443,9 +453,8 @@ export default function CyberController({ character: groupRef, modelPath }: { ch
 
     // A looping arrival has no mixer finish event.
     if (
-      sequenceRef.current.length > 0 &&
-      CLIP_CONFIG[sequenceRef.current[0]].loop &&
-      performance.now() - sectionEnterTimeRef.current > LOOP_CLIP_ADVANCE_MS
+      !inTransit && activeClipRef.current && sequenceRef.current[0] === activeClipRef.current &&
+      CLIP_CONFIG[activeClipRef.current].loop && now - clipStartedAt.current > LOOP_CLIP_ADVANCE_MS
     ) {
       sequenceRef.current = sequenceRef.current.slice(1)
     }
@@ -458,10 +467,12 @@ export default function CyberController({ character: groupRef, modelPath }: { ch
     let desired: CyberClip
     if (clickPlayingRef.current) {
       desired = currentReactionClipRef.current
+    } else if (inTransit) {
+      desired = cfg.transitClip
     } else if (sequenceRef.current.length > 0) {
       desired = sequenceRef.current[0]
     } else {
-      desired = inTransit ? cfg.transitClip : cfg.idleClip
+      desired = cfg.idleClip
     }
 
     // While the user is actively dragging (or released drag momentum is still decaying),
@@ -498,7 +509,7 @@ export default function CyberController({ character: groupRef, modelPath }: { ch
       // better and isn't in tension with a scroll-scrubbed "sliding down a rail" pose.
       const isDirectional = desired === 'TRAVEL'
       if (isDirectional && tangent.lengthSq() > 0.0001) {
-        _forwardPoint.copy(group.position).addScaledVector(tangent, state.scrollDirection === 'up' ? -1 : 1)
+        _forwardPoint.copy(group.position).addScaledVector(tangent, travelDirection.current)
         _lookMatrix.lookAt(group.position, _forwardPoint, UP)
         _targetQuat.setFromRotationMatrix(_lookMatrix).multiply(_forwardOffsetQuat)
       } else {
@@ -511,9 +522,7 @@ export default function CyberController({ character: groupRef, modelPath }: { ch
     }
 
     const narrow = isNarrowViewport(size.width, size.height)
-    const targetScale = narrow && section === 'contact' ? 0.74 : scaleForSection(section) * (narrow ? MOBILE_SCALE_FACTOR : 1)
-    const s = THREE.MathUtils.damp(model.scale.x, targetScale, SCALE_DAMP, delta)
-    model.scale.setScalar(s)
+    model.scale.setScalar(sampleCyberFraming(progress, narrow).scale)
 
     if (desired !== activeClipRef.current) crossfadeTo(desired)
 

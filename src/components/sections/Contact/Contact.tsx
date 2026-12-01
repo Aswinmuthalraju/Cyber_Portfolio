@@ -85,7 +85,7 @@ export default function Contact() {
 
     // Mailto URLs over ~2000 chars get silently truncated by some mail handlers
     if (subject.length + body.length > 1800) {
-      setError('Message is very long for an email app launch. Please shorten slightly or use the email link to send it directly.')
+      setError(`Message is very long for an email app launch. Please shorten slightly or send directly to ${profile.email}.`)
       return
     }
 
@@ -228,7 +228,7 @@ export default function Contact() {
               </p>
             )}
             <div className="flex flex-wrap items-center gap-4">
-              <Button type="submit">Open email draft</Button>
+              <Button type="submit">Send via email app</Button>
               <span className="text-xs" style={{ color: 'var(--text-meta)' }}>
                 Opens your mail client with the message prefilled.
               </span>

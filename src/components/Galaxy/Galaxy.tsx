@@ -2,7 +2,6 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useAppStore } from '@/store/useAppStore'
-import DeepSky from './DeepSky'
 import { FarStarfield, MidStarfield, NearStarfield } from './Starfield'
 import Nebula from './Nebula'
 import type { NebulaProps } from './Nebula'
@@ -185,11 +184,6 @@ export default function Galaxy({ qualityTier, reducedMotion = false, nebulaLayou
 
   return (
     <group>
-      {/* First layer in the frame and the only one placed in viewport space rather than world
-          space — it is what guarantees the corners are never bare black on an aspect ratio
-          nobody tuned against. See DeepSky.tsx. */}
-      <DeepSky reducedMotion={reducedMotion} qualityTier={qualityTier} />
-
       <FarStarfield count={counts.far} reducedMotion={reducedMotion} />
       <MidStarfield count={counts.mid} reducedMotion={reducedMotion} />
       {counts.near > 0 && <NearStarfield count={counts.near} reducedMotion={reducedMotion} />}

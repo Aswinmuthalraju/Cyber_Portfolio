@@ -155,6 +155,35 @@ h2 {
 
 .skip-link:focus { transform: none; }
 
+.galaxy-backdrop {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(5 6 17 / 38%), rgb(5 6 17 / 12%) 54%, rgb(5 6 17 / 28%)),
+    url('/sky/milky-way-wide.webp') center / cover;
+  pointer-events: none;
+}
+
+@media (aspect-ratio < 1/1) {
+  .galaxy-backdrop {
+    background:
+      linear-gradient(rgb(5 6 17 / 12%), rgb(5 6 17 / 22%) 42%, rgb(5 6 17 / 40%)),
+      url('/sky/milky-way-portrait.webp') center / cover;
+  }
+}
+
+.sky-credit {
+  position: relative;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1.5rem 1.25rem;
+  color: var(--text-meta);
+  text-align: right;
+  font-size: .75rem;
+}
+
+.sky-credit a { pointer-events: auto; text-decoration: underline; text-underline-offset: .2em; }
+
 .scene-layer {
   position: fixed;
   inset: 0;

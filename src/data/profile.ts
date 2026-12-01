@@ -25,7 +25,7 @@ export interface Profile {
 
 export const profile: Profile = {
   name: 'Aswin Muthalraju',
-  roleLine: 'Frontend developer & UI/UX designer',
+  roleLine: 'Frontend Developer / UI-UX Developer',
   secondaryIdentity: 'Full-stack + AI/agent builder',
   availability: 'Open to work',
   location: 'Chennai, Tamil Nadu, India',
@@ -34,9 +34,9 @@ export const profile: Profile = {
   github: 'https://github.com/Aswinmuthalraju',
   about: {
     paragraphs: [
-      'I build interfaces for complex systems, from a 3D architectural planner to an operating-systems lab that lets students experiment in the browser.',
-      'I work with React and TypeScript on the front end and with FastAPI, Node.js, and Supabase behind it. I also build local AI tools and pair them with rules-based systems when the result needs to be auditable.',
-      'I’m studying Computer Science and Engineering at SRM Institute of Science and Technology in Chennai.',
+      "I'm a builder. I care about turning complex problems into interfaces that feel simple, fast, and obvious. Software to me is a bridge between an idea and its impact — which is why I spend as much time on how a thing feels as on how it works.",
+      'I work across the stack: React and TypeScript on the front, FastAPI and Node behind it, and increasingly local AI — agents, RAG pipelines, and models I fine-tune and run on my own GPU. I like systems that are auditable and deterministic where it matters, and playful where it doesn\'t.',
+      'Currently a B.Tech CSE student at SRM IST, Chennai, shipping projects faster than coursework requires.',
     ],
   },
   education: {

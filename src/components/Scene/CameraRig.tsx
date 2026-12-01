@@ -1,10 +1,12 @@
 import { useRef, type RefObject } from 'react'
 import { MathUtils, Vector3, type Group } from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
-import { isNarrowViewport, SECTION_FRAMING } from '@/animations/cyberPath'
-import { useAppStore } from '@/store/useAppStore'
+import { isNarrowViewport, sampleCyberFraming } from '@/animations/cyberPath'
 
-export default function CameraRig({ character }: { character: RefObject<Group | null> }) {
+export default function CameraRig({ character, motionProgressRef }: {
+  character: RefObject<Group | null>
+  motionProgressRef: RefObject<number | null>
+}) {
   const { camera, size } = useThree()
   const narrow = isNarrowViewport(size.width, size.height)
   const frame = useRef(new Vector3())
@@ -13,14 +15,14 @@ export default function CameraRig({ character }: { character: RefObject<Group | 
 
   useFrame((_, delta) => {
     const anchor = character.current?.position
-    if (!anchor) return
+    if (!anchor || motionProgressRef.current === null) return
 
-    const { side, bias = 2.15, lookYAdjust = 0 } = SECTION_FRAMING[useAppStore.getState().currentSection]
+    const framing = sampleCyberFraming(motionProgressRef.current, narrow)
     const aspectScale = Math.min(1.25, size.width / Math.max(1, size.height) / 1.6)
-    const x = narrow || side === 'center' ? 0 : (side === 'right' ? -bias : bias) * aspectScale
-    const y = narrow ? -0.88 + Math.max(0, 520 - size.height) * 0.005 : 1.2 + lookYAdjust
+    const x = framing.x * aspectScale
+    const y = framing.y + (narrow ? Math.max(0, 520 - size.height) * 0.005 : 0)
     const z = narrow ? 7.4 : 5.6
-    const alpha = initialized.current ? 1 - Math.exp(-4 * Math.min(delta, 0.05)) : 1
+    const alpha = initialized.current ? 1 - Math.exp(-9 * Math.min(delta, 0.05)) : 1
 
     initialized.current = true
     frame.current.set(

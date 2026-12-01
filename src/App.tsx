@@ -37,6 +37,7 @@ export default function App() {
 
   return (
     <>
+      <div className="galaxy-backdrop" aria-hidden="true" />
       <a href="#content" className="skip-link">Skip to content</a>
       {showScene && (
         <SceneErrorBoundary>
@@ -53,6 +54,10 @@ export default function App() {
           return <Section key={id} />
         })}
       </main>
+      <footer className="sky-credit">
+        Milky Way photo by <a href="https://www.eso.org/public/images/eso0932a/">ESO/S. Brunier</a>
+        {' · '}<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+      </footer>
     </>
   )
 }
