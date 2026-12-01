@@ -41,7 +41,7 @@ export default function MilkyWayBand({
 
   // Same rule as the nebula planes: FBM_OCTAVES is a compile-time define, so the material is
   // keyed by tier to force a rebuild rather than mutated in place.
-  const defines = useMemo(() => ({ FBM_OCTAVES: qualityTier === 'high' ? 3 : 2 }), [qualityTier])
+  const defines = useMemo(() => ({ FBM_OCTAVES: qualityTier === 'high' ? 3 : 1 }), [qualityTier])
 
   useFrame((_, delta) => {
     if (!reducedMotion) uniforms.uTime.value += delta

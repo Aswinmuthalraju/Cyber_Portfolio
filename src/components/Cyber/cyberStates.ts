@@ -54,7 +54,7 @@ export const SECTION_CYBER_CONFIG: Record<ContentSectionId, SectionCyberConfig> 
     idleClip: 'WALK',
     forwardArrival: ['WALK'],
     reverseArrival: ['WALK'],
-    transitClip: 'WALK',
+    transitClip: 'TRAVEL',
   },
   experience: {
     idleClip: 'Cyber_Experience_Float',

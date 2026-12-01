@@ -28,9 +28,9 @@ interface TierCounts {
 }
 
 const TIER_COUNTS: Record<QualityTier, TierCounts> = {
-  high: { far: 6200, mid: 2200, near: 520, dust: 400 },
-  medium: { far: 3600, mid: 1200, near: 280, dust: 200 },
-  low: { far: 2400, mid: 760, near: 100, dust: 0 },
+  high: { far: 4000, mid: 1500, near: 400, dust: 400 },
+  medium: { far: 2000, mid: 800, near: 200, dust: 200 },
+  low: { far: 1200, mid: 400, near: 0, dust: 0 },
 }
 
 /**
@@ -110,6 +110,12 @@ const NEBULA_LAYOUT: NebulaLayout[] = [
   { u: 1.5, v: 0.6, depth: 390, sizeK: 1.4, colorA: '#1B0B33', colorB: '#6B34C4', colorC: '#B98BFF', opacity: 0.21 },
 ]
 
+const NEBULA_LAYOUT_BY_TIER: Record<QualityTier, NebulaLayout[]> = {
+  high: NEBULA_LAYOUT,
+  medium: NEBULA_LAYOUT.slice(0, 6),
+  low: [],
+}
+
 /** Frame-relative layout -> world placement, using the camera's real fov and aspect. */
 function toWorld(layout: NebulaLayout, fovDeg: number, aspect: number): NebulaConfig {
   const halfH = layout.depth * Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2)
@@ -180,23 +186,27 @@ function NebulaField({
   )
 }
 
-export default function Galaxy({ qualityTier, reducedMotion = false, nebulaLayout = NEBULA_LAYOUT }: GalaxyProps) {
+export default function Galaxy({ qualityTier, reducedMotion = false, nebulaLayout }: GalaxyProps) {
   const counts = TIER_COUNTS[qualityTier]
+  const cloudLayout = nebulaLayout ?? NEBULA_LAYOUT_BY_TIER[qualityTier]
 
   return (
     <group>
-      <DeepSky reducedMotion={reducedMotion} qualityTier={qualityTier} />
       <FarStarfield count={counts.far} reducedMotion={reducedMotion} />
       <MidStarfield count={counts.mid} reducedMotion={reducedMotion} />
       {counts.near > 0 && <NearStarfield count={counts.near} reducedMotion={reducedMotion} />}
 
-      <NebulaField layout={nebulaLayout} qualityTier={qualityTier} reducedMotion={reducedMotion} />
-
-      <MilkyWayBand reducedMotion={reducedMotion} qualityTier={qualityTier} />
+      {qualityTier !== 'low' && (
+        <>
+          <DeepSky reducedMotion={reducedMotion} qualityTier={qualityTier} />
+          <NebulaField layout={cloudLayout} qualityTier={qualityTier} reducedMotion={reducedMotion} />
+          <MilkyWayBand reducedMotion={reducedMotion} qualityTier={qualityTier} />
+        </>
+      )}
 
       {counts.dust > 0 && <Particles count={counts.dust} reducedMotion={reducedMotion} />}
 
-      <ShootingStars enabled={qualityTier !== 'low' && !reducedMotion} />
+      {qualityTier !== 'low' && <ShootingStars enabled={!reducedMotion} />}
     </group>
   )
 }

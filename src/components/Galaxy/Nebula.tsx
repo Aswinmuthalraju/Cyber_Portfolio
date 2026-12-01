@@ -66,40 +66,19 @@ function NebulaPlanes({
   qualityTier,
   reducedMotion,
 }: Required<Pick<NebulaProps, 'colorA' | 'colorB' | 'colorC' | 'opacity' | 'qualityTier' | 'reducedMotion'>>) {
-  // Every tier renders the SAME art, just fewer layers and cheaper noise. Tiers used to differ
-  // in kind, not degree — 'low' swapped in a completely separate two-quad radial-gradient
-  // component — so when the frame-rate watchdog stepped the tier down mid-session the clouds
-  // did not get simpler, they VANISHED and were replaced by a flat blue smear. A quality knob
-  // must never change what the scene is.
+  // Medium tier keeps the same cloud composition with fewer planes and cheaper noise. Low tier
+  // skips shader clouds entirely; Galaxy falls back to its static procedural CSS nebula there,
+  // so struggling devices avoid multiple full-screen fragment shaders during scroll.
   //
-  // Overdraw is the entire budget here: seven clouds, each plane costing three domain-warped fbm
-  // evaluations per pixel. Two planes across seven clouds is about the same total plane count as
-  // the three-plane/five-cloud layout it replaced, but spread across the frame instead of piled
-  // in the middle — the same cost buying coverage rather than depth in one spot. Measured on an M2 at 1440x900 / dpr 1.5, an early attempt at four
-  // planes / 4 octaves / a 2.6x-scale largest layer ran 17fps against the old code's 26; this
-  // shape runs comfortably above both.
-  const planeCount = qualityTier === 'low' ? 1 : 2
+  // Overdraw is the main cost here: each plane runs several domain-warped fbm evaluations per
+  // pixel. Spread two planes across the field on high and one on medium to preserve the cloud
+  // shapes while reducing overlapping shader work.
+  const planeCount = qualityTier === 'high' ? 2 : 1
   const layers = useMemo(() => PLANE_LAYERS.slice(0, planeCount), [planeCount])
   const materialRefs = useRef<(THREE.ShaderMaterial | null)[]>([])
   const billboardRefs = useRef<(THREE.Group | null)[]>([])
-  // Compile-time constant, so a tier change must remount the meshes (keyed below) to recompile.
-  // Lower than before at both tiers: the domain warp buys back more apparent detail than the
-  // dropped octaves carried.
-  /*
-   * Two octaves, not three (and one on the low tier).
-   *
-   * The nebula field is by a wide margin the most expensive thing in this scene — ablating it
-   * took a Retina-density frame from 19fps to 105. Each plane runs three domain-warped fbm
-   * evaluations per pixel and the eight clouds overlap heavily, so an octave here is paid roughly
-   * ten times over per screen pixel. Dropping the third octave measured 26-33fps -> 35-45fps at
-   * dpr 1.25, and the domain warp (which is untouched) is what carries the smudged, stretched
-   * character of the clouds — the lost octave was fine detail that Bloom softens anyway.
-   *
-   * Measured against the alternative, too: keeping three octaves and cutting the field to six
-   * clouds was BOTH slower (30-41fps) and a weaker composition. Detail is the cheaper thing to
-   * give up here than coverage.
-   */
-  const fbmOctaves = qualityTier === 'low' ? 1 : 2
+  // Compile-time constant: a tier change remounts the meshes (keyed below) to recompile.
+  const fbmOctaves = qualityTier === 'high' ? 2 : 1
 
   useFrame(({ camera }, delta) => {
     if (!reducedMotion) {

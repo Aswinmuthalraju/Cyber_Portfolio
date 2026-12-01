@@ -44,7 +44,9 @@ void main() {
   // dust lanes reuse the warp field rather than sampling their own.
   vec2 w = vec2(fbm(flow), fbm(flow + vec2(3.1, 7.4)));
   float n = fbm(flow + 1.6 * w);
-  float fineCloud = fbm(flow * 2.8 + 3.7 * w);
+  // Reuse the existing noise field here; a fourth full-screen FBM pass cost a visible frame
+  // rate drop on medium devices without adding meaningful structure to the dust lanes.
+  float fineCloud = 0.5 + 0.5 * n;
   float dust = smoothstep(-0.1, 0.5, w.y + (fineCloud - 0.5) * 0.5);
 
   // Layer broad gas, fine cloud structure, and broken dust lanes instead of a smooth neon stripe.
@@ -60,11 +62,13 @@ void main() {
   // than forming a visible grid; their low brightness lets the foreground star shells stay clear.
   vec2 starGrid = flow * vec2(68.0, 48.0);
   vec2 cell = floor(starGrid);
-  vec2 starPosition = vec2(hash12(cell + 4.1), hash12(cell + 19.7));
+  float starSeed = hash12(cell + 4.1);
+  vec2 starPosition = vec2(starSeed, fract(starSeed * 17.13));
   float starDistance = length(fract(starGrid) - starPosition);
-  float starChance = smoothstep(0.68, 0.97, hash12(cell + 31.9));
+  float starRoll = hash12(cell + 31.9);
+  float starChance = smoothstep(0.68, 0.97, starRoll);
   float embeddedStar = (1.0 - smoothstep(0.022, 0.075, starDistance)) * starChance * envelope;
-  vec3 starTint = mix(vec3(0.44, 0.6, 1.0), vec3(1.0, 0.74, 0.48), hash12(cell + 55.3));
+  vec3 starTint = mix(vec3(0.44, 0.6, 1.0), vec3(1.0, 0.74, 0.48), fract(starRoll * 23.7));
   col += starTint * embeddedStar * 1.3;
 
   float alpha = spine * uOpacity + embeddedStar * 0.65;

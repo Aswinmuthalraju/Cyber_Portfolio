@@ -13,6 +13,16 @@ test('every section maps to its authored spline anchor', () => {
   }
 })
 
+test('every scroll section has an explicit transit and arrival animation', () => {
+  assert.deepEqual(Object.keys(SECTION_CYBER_CONFIG).sort(), [...SECTION_ORDER].sort())
+  for (const section of SECTION_ORDER) {
+    const config = SECTION_CYBER_CONFIG[section]
+    assert.equal(config.transitClip, 'TRAVEL', `${section} should use the shared travel clip in motion`)
+    assert.ok(config.forwardArrival.length > 0, `${section} needs a downward arrival sequence`)
+    assert.ok(config.reverseArrival.length > 0, `${section} needs an upward arrival sequence`)
+  }
+})
+
 test('desktop framing slides across the same path on either side of a section boundary', () => {
   const start = sectionAnchorT('hero')
   const end = sectionAnchorT('about')

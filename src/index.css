@@ -159,9 +159,10 @@ h2 {
   position: fixed;
   inset: 0;
   background:
-    radial-gradient(ellipse 74% 35% at 54% 51%, rgb(67 54 184 / 12%), transparent 76%),
-    radial-gradient(ellipse 48% 40% at 20% 68%, rgb(16 138 190 / 8%), transparent 78%),
-    radial-gradient(ellipse 44% 32% at 86% 34%, rgb(132 52 178 / 8%), transparent 78%),
+    radial-gradient(ellipse 82% 42% at 51% 52%, rgb(73 48 190 / 19%), transparent 76%),
+    radial-gradient(ellipse 52% 48% at 18% 67%, rgb(12 132 181 / 13%), transparent 78%),
+    radial-gradient(ellipse 48% 38% at 86% 31%, rgb(148 46 180 / 14%), transparent 78%),
+    radial-gradient(ellipse 36% 25% at 57% 49%, rgb(57 95 218 / 10%), transparent 82%),
     var(--void);
   pointer-events: none;
 }

@@ -32,10 +32,8 @@ interface ClipConfig {
    * crossfadeTo. Below 1 = slower. Defaults to 1.
    *
    * Safe for one-shot clips: they leave the arrival queue on the mixer's 'finished' event, so a
-   * slower clip simply holds the queue longer. Do NOT slow a clip that sits at the head of an
-   * arrival sequence as a LOOPING clip (TRAVEL) — those are advanced past by
-   * LOOP_CLIP_ADVANCE_PROGRESS / LOOP_CLIP_ADVANCE_MS instead, which are wall-clock and
-   * scroll-based and know nothing about playback rate.
+   * slower clip simply holds the queue longer. Looping arrival clips leave the queue when the
+   * scroll path settles, so their playback speed does not affect the section transition.
    */
   timeScale?: number
 }
@@ -64,5 +62,4 @@ export const CLIP_CONFIG: Record<CyberClip, ClipConfig> = {
 }
 
 export const DEFAULT_FADE_DURATION = 0.35
-export const TRAVEL_MAX_SPEED = 0.35
 export const CLICK_REACT_DEBOUNCE_MS = 1000

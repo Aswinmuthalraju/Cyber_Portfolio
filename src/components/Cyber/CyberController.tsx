@@ -13,10 +13,10 @@ import { SECTION_CYBER_CONFIG, ONE_SHOT_ENTRANCE } from './cyberStates'
 import Cyber from './Cyber'
 import CyberInteraction from './CyberInteraction'
 
-const PATH_DAMP = 5.4
-const ROTATION_DAMP = 5
-const TRAVEL_START = 0.007
-const TRAVEL_END = 0.0025
+const PATH_DAMP = 9
+const ROTATION_DAMP = 8
+const TRAVEL_START = 0.0018
+const TRAVEL_END = 0.0005
 /**
  * Maps the model's authored front axis onto three.js's lookAt convention (local -Z = forward).
  * Verified empirically against the real exported GLB via rendered screenshots — see
@@ -27,8 +27,6 @@ const MODEL_FORWARD_OFFSET = Math.PI
 /** Camera sits at this offset from Cyber's anchor (mirrors CameraRig's CAMERA_OFFSET) — used to
  * derive a straight, upright "face the camera" resting orientation without backward tilt. */
 const CAMERA_RELATIVE_DIR = new THREE.Vector3(-0.35, -0.25, 5.4).normalize()
-
-const LOOP_CLIP_ADVANCE_MS = 650
 
 /** Drag-to-orbit tuning: pixels of drag → radians of rotation, click-vs-drag distance
  * threshold, and how fast released drag momentum decays back to the scroll-driven orientation. */
@@ -81,7 +79,6 @@ export default function CyberController({ character: groupRef, motionProgressRef
   const currentReactionClipRef = useRef<CyberClip>('CLICK_REACT')
   const visitedEntranceRef = useRef<Partial<Record<ContentSectionId, true>>>({})
   const prevSectionRef = useRef<ContentSectionId | null>(null)
-  const clipStartedAt = useRef(0)
   /** Delayed entrances start once Cyber settles into frame. */
   const pendingArrivalRef = useRef<{ sequence: CyberClip[]; delayMs: number; startedAtMs: number | null } | null>(
     null,
@@ -137,7 +134,6 @@ export default function CyberController({ character: groupRef, motionProgressRef
       }
     }
     activeClipRef.current = clip
-    clipStartedAt.current = performance.now()
   }, [])
 
   const cameraRef = useRef(camera)
@@ -454,10 +450,11 @@ export default function CyberController({ character: groupRef, motionProgressRef
       sequenceRef.current = sequenceRef.current.slice(1)
     }
 
-    // A looping arrival has no mixer finish event.
+    // Looping travel clips have no mixer finish event. Let the path movement own their duration:
+    // once Cyber reaches the section anchor, move to the next arrival pose on the same frame.
     if (
       !inTransit && activeClipRef.current && sequenceRef.current[0] === activeClipRef.current &&
-      CLIP_CONFIG[activeClipRef.current].loop && now - clipStartedAt.current > LOOP_CLIP_ADVANCE_MS
+      CLIP_CONFIG[activeClipRef.current].loop
     ) {
       sequenceRef.current = sequenceRef.current.slice(1)
     }
