@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { useScrollProgress } from '@/hooks/useScrollProgress'
+import { prefersLightweight, useDeferredScene } from '@/hooks/useDeferredScene'
 import { useAppStore } from '@/store/useAppStore'
 import { SECTION_ORDER, type ContentSectionId } from '@/animations/sections'
 import SceneErrorBoundary from '@/components/Scene/SceneErrorBoundary'
@@ -32,7 +33,12 @@ export default function App() {
   useReducedMotion()
   useScrollProgress()
   const reducedMotion = useAppStore((state) => state.isReducedMotion)
-  const showScene = !reducedMotion
+  const [lightweight] = useState(() => prefersLightweight())
+  // The scene mounts only after load + idle, and never under reduced motion or Save-Data.
+  // sceneAllowed is decided up front so the layout (Cyber's stage band) never jumps when the
+  // scene arrives a moment later.
+  const sceneAllowed = !reducedMotion && !lightweight
+  const showScene = useDeferredScene(sceneAllowed)
 
   return (
     <>
@@ -47,7 +53,7 @@ export default function App() {
       )}
       <Nav />
       <Cursor />
-      <main id="content" tabIndex={-1} data-scene={!reducedMotion} className="relative z-0 pointer-events-none">
+      <main id="content" tabIndex={-1} data-scene={sceneAllowed} className="relative z-0 pointer-events-none">
         {SECTION_ORDER.map((id) => {
           const Section = SECTION_COMPONENTS[id]
           return <Section key={id} />

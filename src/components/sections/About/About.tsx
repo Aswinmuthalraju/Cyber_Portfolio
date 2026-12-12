@@ -31,7 +31,7 @@ export default function About() {
           8 columns, alternating with Hero's left-side text. */}
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 wide:grid-cols-12">
         <div className="pointer-events-auto wide:col-span-8 wide:col-start-5">
-          <SectionHeader index="02" label="About" title="About" secondary={profile.secondaryIdentity} />
+          <SectionHeader index="03" label="About" title="About" secondary={profile.secondaryIdentity} />
 
           <div className="glass-panel mt-8 space-y-5 p-6 sm:p-8">
             {profile.about.paragraphs.map((paragraph, i) => (

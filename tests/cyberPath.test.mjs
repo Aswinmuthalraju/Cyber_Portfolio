@@ -24,7 +24,8 @@ test('every scroll section has an explicit transit and arrival animation', () =>
 })
 
 test('desktop framing slides across the same path on either side of a section boundary', () => {
-  const start = sectionAnchorT('hero')
+  // Work (right) hands over to About (left): the first adjacent pair that swaps sides.
+  const start = sectionAnchorT('projects')
   const end = sectionAnchorT('about')
   const halfway = (start + end) / 2
   const before = sampleCyberFraming(end - 0.0001, false)

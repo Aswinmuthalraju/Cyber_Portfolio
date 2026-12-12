@@ -22,7 +22,7 @@ export default function Skills() {
       {/* Text left, Cyber's stage right (framing: 'right'). */}
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 wide:grid-cols-12">
         <div className="pointer-events-auto wide:col-span-8">
-          <SectionHeader index="03" label="Skills" title="Skills" />
+          <SectionHeader index="04" label="Skills" title="Skills" />
 
           {/* Category filter pills with live counts from the data layer. */}
           <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter skills by category">

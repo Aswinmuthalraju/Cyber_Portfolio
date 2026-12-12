@@ -7,11 +7,12 @@ import { SECTION_ORDER, type ContentSectionId } from './sections.ts'
 export { SECTION_ORDER, SECTION_LABELS } from './sections.ts'
 export type { ContentSectionId } from './sections.ts'
 
+// Depth (z) must fall monotonically in SECTION_ORDER so the spline never doubles back.
 const ANCHOR_POINTS: Record<ContentSectionId, THREE.Vector3Tuple> = {
   hero: [1.6, 0.4, 0],
-  about: [-1.4, 0.1, -6],
-  skills: [1.3, 0.6, -13],
-  projects: [1.2, -0.1, -20],
+  projects: [1.2, -0.1, -6],
+  about: [-1.4, 0.1, -13],
+  skills: [1.3, 0.6, -20],
   experience: [-1.5, -0.6, -28],
   achievements: [1.1, 0.3, -35],
   contact: [0, 0.3, -42],

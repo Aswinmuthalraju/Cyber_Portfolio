@@ -1,46 +1,9 @@
-import { useMemo, useState } from 'react'
-import type { Project, ProjectCategory } from '@/data/projects'
-import { projects } from '@/data/projects'
+import type { Project } from '@/data/projects'
+import { caseStudies, otherProjects } from '@/data/projects'
 import SectionHeader from '@/components/ui/SectionHeader'
 import Button from '@/components/ui/Button'
 import { profile } from '@/data/profile'
-
-/** Unique categories in data order — tab counts always derive live from the data layer. */
-const CATEGORIES = [...new Set(projects.map((p) => p.category))]
-
-function FilterTab({
-  label,
-  count,
-  active,
-  onClick,
-}: {
-  label: string
-  count: number
-  active: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 font-display text-[11px] tracking-[0.15em] uppercase transition-colors duration-300"
-      style={{
-        borderColor: active ? 'rgb(63 216 255 / 45%)' : 'rgb(255 255 255 / 12%)',
-        background: active ? 'rgb(63 216 255 / 10%)' : 'rgb(255 255 255 / 3%)',
-        color: active ? 'var(--accent-cyan)' : 'var(--text-meta)',
-      }}
-    >
-      {label}
-      <span
-        className="rounded-full px-1.5 py-0.5 text-[10px]"
-        style={{ background: 'rgb(255 255 255 / 8%)', color: active ? 'var(--accent-cyan)' : 'var(--text-meta)' }}
-      >
-        {count}
-      </span>
-    </button>
-  )
-}
+import CaseStudy from './CaseStudy'
 
 function ProjectLink({ href, label, title }: { href: string; label: string; title: string }) {
   return (
@@ -64,9 +27,7 @@ function ProjectCard({ project }: { project: Project }) {
     <article
       id={project.id}
       tabIndex={-1}
-      className={`glass-panel glass-panel-hover flex flex-col overflow-hidden ${
-        project.featured ? 'sm:col-span-2' : ''
-      }`}
+      className="glass-panel glass-panel-hover flex flex-col overflow-hidden"
     >
       {/* Gradient banner header: category + featured badges over the project's own hue. */}
       <div
@@ -85,14 +46,6 @@ function ProjectCard({ project }: { project: Project }) {
           >
             {project.category}
           </span>
-          {project.featured && (
-            <span
-              className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 font-display text-[10px] tracking-[0.2em] uppercase"
-              style={{ color: 'var(--text-heading)' }}
-            >
-              Featured
-            </span>
-          )}
         </div>
         <span
           className="font-display text-3xl font-bold opacity-30"
@@ -151,7 +104,7 @@ function ProjectCard({ project }: { project: Project }) {
 
         <div className="mt-auto flex flex-wrap gap-x-4 pt-1">
           {project.demo && <ProjectLink href={project.demo} label="Live demo" title={project.title} />}
-          <ProjectLink href={project.repository} label="Source code" title={project.title} />
+          {project.repository && <ProjectLink href={project.repository} label="Source code" title={project.title} />}
         </div>
       </div>
     </article>
@@ -159,44 +112,41 @@ function ProjectCard({ project }: { project: Project }) {
 }
 
 export default function Projects() {
-  const [filter, setFilter] = useState<ProjectCategory | 'all'>('all')
-  const visible = useMemo(
-    () => (filter === 'all' ? projects : projects.filter((p) => p.category === filter)),
-    [filter],
-  )
-
   return (
     <section
       id="projects"
       data-section="projects"
       tabIndex={-1}
+      aria-labelledby="projects-heading"
       className="relative flex min-h-screen w-full flex-col justify-start px-6 pt-40 pb-16 pointer-events-none md:justify-center md:py-24 md:px-10"
     >
       {/* Text occupies the left 8 columns; the right stays open for Cyber (framing: 'right'). */}
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 wide:grid-cols-12">
         <div className="pointer-events-auto wide:col-span-8">
-          <SectionHeader index="04" label="Projects" title="Projects" accent="var(--accent-blue)" />
+          <SectionHeader
+            index="02"
+            label="Selected work"
+            title={<span id="projects-heading">Selected work</span>}
+            secondary="Two systems in depth: the problem, how they work, my part and what came of it."
+            accent="var(--accent-blue)"
+          />
 
-          <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter projects by category">
-            <FilterTab label="All" count={projects.length} active={filter === 'all'} onClick={() => setFilter('all')} />
-            {CATEGORIES.map((cat) => (
-              <FilterTab
-                key={cat}
-                label={cat}
-                count={projects.filter((p) => p.category === cat).length}
-                active={filter === cat}
-                onClick={() => setFilter(cat)}
-              />
+          <div id="work" className="mt-10 flex flex-col gap-8">
+            {caseStudies.map((project) => (
+              <CaseStudy key={project.id} project={project} />
             ))}
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2">
-            {visible.map((project) => (
+          <h3 className="mt-14 font-display text-xl font-bold tracking-tight md:text-2xl" style={{ color: 'var(--text-heading)' }}>
+            More projects
+          </h3>
+          <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {otherProjects.map((project) => (
               <ProjectCard key={project.id} project={project} />
             ))}
           </div>
           <Button href={profile.github + '?tab=repositories'} variant="secondary" target="_blank" rel="noopener noreferrer" className="mt-6">
-            More projects on GitHub
+            All repositories on GitHub
           </Button>
         </div>
       </div>

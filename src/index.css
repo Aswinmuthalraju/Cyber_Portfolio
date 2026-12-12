@@ -259,3 +259,72 @@ h2 {
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Case studies.
+ * A hairline of the project's accent across the top, a pipeline rail with a light pulse running
+ * down it, and a staggered reveal. Everything is visible by default; the hidden start state only
+ * applies once CaseStudy.tsx has set data-reveal="pending" (JS present, motion allowed).
+ */
+.case-study .cs-glow {
+  background: linear-gradient(90deg, transparent, var(--cs-accent) 30%, var(--cs-accent) 70%, transparent);
+  opacity: 0.9;
+  box-shadow: 0 0 24px 2px var(--cs-accent);
+}
+
+.case-study::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(60% 45% at 85% 0%, color-mix(in srgb, var(--cs-accent) 16%, transparent), transparent 70%);
+}
+
+.cs-pipeline::before {
+  content: '';
+  position: absolute;
+  left: calc(0.875rem - 1px);
+  top: 0.6rem;
+  bottom: 0.6rem;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 16%), rgb(255 255 255 / 6%));
+}
+
+.cs-pipeline::after {
+  content: '';
+  position: absolute;
+  left: calc(0.875rem - 1px);
+  top: 0.6rem;
+  width: 2px;
+  height: 2.5rem;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, transparent, var(--cs-accent), transparent);
+  animation: cs-pulse 3.2s var(--ease-cyber) infinite;
+}
+
+@keyframes cs-pulse {
+  from { top: 0.6rem; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  to { top: calc(100% - 3rem); opacity: 0; }
+}
+
+.case-study[data-reveal] .cs-reveal,
+.case-study[data-reveal] .cs-step {
+  transition: opacity 0.6s var(--ease-cyber), transform 0.6s var(--ease-cyber);
+}
+
+.case-study[data-reveal='pending'] .cs-reveal,
+.case-study[data-reveal='pending'] .cs-step {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.case-study[data-reveal='in'] .cs-reveal:nth-child(2) { transition-delay: 0.08s; }
+.case-study[data-reveal='in'] .cs-reveal:nth-child(3) { transition-delay: 0.16s; }
+.case-study[data-reveal='in'] .cs-step { transition-delay: calc(0.2s + var(--i) * 0.09s); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-pipeline::after { display: none; }
+}

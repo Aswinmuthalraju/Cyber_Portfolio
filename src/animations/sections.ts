@@ -14,9 +14,10 @@
 
 export const SECTION_ORDER = [
   'hero',
+  // Work comes straight after the hero: a recruiter should reach the case studies in one scroll.
+  'projects',
   'about',
   'skills',
-  'projects',
   'experience',
   'achievements',
   'contact',
@@ -27,10 +28,10 @@ export type SectionId = 'loading' | ContentSectionId
 
 /** Nav labels, keyed by section. */
 export const SECTION_LABELS: Record<ContentSectionId, string> = {
-  hero: 'Hero',
+  hero: 'Home',
+  projects: 'Work',
   about: 'About',
   skills: 'Skills',
-  projects: 'Projects',
   experience: 'Experience',
   achievements: 'Achievements',
   contact: 'Contact',
