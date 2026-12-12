@@ -73,7 +73,7 @@ Checked on 2026-12-12 from the code on `main` (commit 53126bf) and by running it
 1. **Work comes second.** Section order is now Home, Work, About, Skills, Experience, Achievements, Contact. The Cyber spline was re-authored so it still moves forward through every section.
 2. **Hero answers who, what and how to reach him at once.** The typewriter and slow blur reveal are gone. The role line, a one-sentence summary, three buttons (View case studies, Email me, GitHub) and two featured-work links render immediately, and the entrance animation finishes in under 0.8 s.
 3. **ArchAdapt AI and ENFORX are full case studies:** results row, problem, design, "how it works" pipeline with model, rules and I/O steps marked, role and team, stack, links. ArchAdapt is shown as a team project, links archadapt.site, and notes that its source is private.
-4. **Unconfirmed facts are typed as TODO** (`PendingFact`). They show in `npm run dev` and never in production. Currently pending: Aswin's ArchAdapt role, ArchAdapt and ENFORX evaluation numbers.
+4. **Unconfirmed facts are typed as TODO** (`PendingFact`). They show in `npm run dev` and never in production. Currently pending: ArchAdapt and ENFORX evaluation numbers. ArchAdapt credits Aswin and Naveen as its builders, as Aswin confirmed.
 5. **The 3D scene waits** until the page has loaded and the browser is idle, and is skipped for reduced motion, Save-Data and 2G.
 6. Content tests (17 tests in total now), meta description and Open Graph text updated, README explains the content and TODO convention, unused Typewriter removed.
 
@@ -81,12 +81,12 @@ Checked on 2026-12-12 from the code on `main` (commit 53126bf) and by running it
 
 - `npm run build`: passes. Main JS 61 KB (17 KB gzip). The lazy 3D chunk is still 971 KB and still triggers the size warning.
 - `npm run lint`: 0 findings. `npm test`: 17 pass, 0 fail.
-- **Screenshots: not done.** This environment has no local browser, browser downloads are blocked on purpose, and the remote browser cannot open a local server. Desktop and phone layout, contrast and the case-study pulse animation have not been seen.
+- **Screenshots: not done.** No browser is installed here, Playwright browser downloads are switched off, and installing a Chromium package from npm was blocked by the session's safety check. Desktop and phone layout, contrast and the case-study pulse animation have not been seen.
 
 ## Still open
 
 1. See the site at 1440 px and 390 px (Vercel preview or locally) and fix what looks off. The 39svh phone stage band above each section is the first thing to check.
-2. Fill the TODOs: Aswin's ArchAdapt role, team names (the repo contributors and the team list in notes differ), evaluation numbers from the ArchAdapt and ENFORX work.
+2. Fill the remaining TODOs: evaluation numbers from the ArchAdapt and ENFORX work.
 3. Decide the headline role (frontend and UI/UX, or full-stack and AI). The hero still says what the profile data says.
 4. Add CV and LinkedIn links and an og:image.
 5. Split the 971 KB 3D chunk (the manual vendor split is ignored by Rolldown; use `codeSplitting` groups).

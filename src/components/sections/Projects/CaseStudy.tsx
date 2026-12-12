@@ -205,7 +205,7 @@ export default function CaseStudy({ project }: { project: CaseStudyProject }) {
             )}
             {cs.team && (
               <p className="text-sm leading-relaxed" style={{ color: 'var(--text-meta)' }}>
-                Built as a team of {cs.team.length}: {cs.team.join(', ')}.
+                Team: {cs.team.join(', ')}.
               </p>
             )}
           </section>

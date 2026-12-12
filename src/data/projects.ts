@@ -30,7 +30,7 @@ export interface CaseStudy {
   pipeline: PipelineStep[]
   /** What Aswin personally did. A PendingFact until he confirms it. */
   role: string | PendingFact
-  /** Team members for team projects, as Aswin listed them. */
+  /** The people who built a team project, as Aswin listed them. */
   team?: string[]
   results: (CaseStudyResult | PendingFact)[]
 }
@@ -99,8 +99,8 @@ export const projects: [Project, ...Project[]] = [
         { label: 'Validator', detail: 'Rejects plans that break sizing or circulation rules', kind: 'deterministic' },
         { label: 'Plan, 3D, CAD', detail: 'Synced 3D model, schedules, DXF, OBJ and PDF', kind: 'io' },
       ],
-      role: { todo: 'Describe your own part in ArchAdapt (which modules you designed or built).' },
-      team: ['Mohammad Affan Shaikh', 'Naveen M', 'Aswin M', 'Darshan D'],
+      role: 'Built ArchAdapt AI end to end with Naveen M.',
+      team: ['Aswin M', 'Naveen M'],
       results: [
         { value: 'Top 5', label: 'Final projects in the Applied Generative AI elective, with an award' },
         { value: 'Live', label: 'Running at archadapt.site' },
