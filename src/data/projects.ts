@@ -139,7 +139,7 @@ export const projects: [Project, ...Project[]] = [
         { label: 'Layers 5–8', detail: 'Alignment, causal chain, policy and token checks', kind: 'deterministic' },
         { label: 'Paper trade + audit', detail: 'Output firewall, Alpaca paper API, hash-chained log', kind: 'io' },
       ],
-      role: 'Led the design of ENFORX and architected the core enforcement pipeline in Python.',
+      role: 'Team lead and main developer. I planned ENFORX, led the team and wrote most of the code, including the core enforcement pipeline in Python, with my teammates helping.',
       results: [
         { value: '1st', label: 'Place at OSSOME HACKS 3.0, security track' },
         { value: '10', label: 'Pipeline layers, 4 of them with no model calls' },
